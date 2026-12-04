@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AuthLayout from '../components/auth/AuthLayout';
-import AuthIllustration from '../components/auth/AuthIllustration';
 import FormField from '../components/auth/FormField';
 import PasswordField from '../components/auth/PasswordField';
 import PasswordStrength from '../components/auth/PasswordStrength';
@@ -10,9 +9,12 @@ import { ArrowRight, Loader2, Sparkles, AlertCircle, Info, Heart } from 'lucide-
 
 export default function RegisterPage() {
   const navigate = useNavigate();
+  const [role, setRole] = useState('girl'); // 'girl' | 'partner'
   const [formData, setFormData] = useState({
     name: '',
     email: '',
+    age: '',
+    girlIdentifier: '',
     password: '',
     confirmPassword: '',
     agreeTerms: false,
@@ -33,6 +35,19 @@ export default function RegisterPage() {
       newErrors.email = 'Please enter your email address.';
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
       newErrors.email = 'Please enter a valid email address.';
+    }
+
+    if (role === 'girl') {
+      const ageNum = Number(formData.age);
+      if (!formData.age || isNaN(ageNum) || ageNum < 13 || ageNum > 120) {
+        newErrors.age = 'Please enter a valid age (13 or older).';
+      }
+    }
+
+    if (role === 'partner') {
+      if (!formData.girlIdentifier.trim()) {
+        newErrors.girlIdentifier = "Please enter her BaiBond connection code or registered email.";
+      }
     }
 
     if (!formData.password) {
@@ -81,6 +96,9 @@ export default function RegisterPage() {
       name: formData.name.trim(),
       email: formData.email.trim(),
       password: formData.password,
+      role,
+      age: role === 'girl' ? Number(formData.age) : null,
+      girlIdentifier: role === 'partner' ? formData.girlIdentifier.trim() : '',
     });
 
     setIsSubmitting(false);
@@ -102,65 +120,131 @@ export default function RegisterPage() {
       setServerNotice({
         type: 'success',
         title: `Welcome to Baikology, ${formData.name}! 🌸`,
-        message: result.data?.message || 'Your account has been created successfully. Taking you to your welcome questionnaire...',
+        message:
+          result.data?.message ||
+          (role === 'partner'
+            ? 'Your partner account is ready and your connection request has been sent!'
+            : 'Your account has been created successfully. Taking you to your journey...'),
       });
       if (result.data?.token) {
         localStorage.setItem('baikology_token', result.data.token);
-        localStorage.setItem('baikology_user', JSON.stringify(user || { name: formData.name, email: formData.email, isOnboardingCompleted: false }));
+        localStorage.setItem(
+          'baikology_user',
+          JSON.stringify(
+            user || {
+              name: formData.name,
+              email: formData.email,
+              role,
+              isOnboardingCompleted: role === 'partner',
+            }
+          )
+        );
       }
 
-      // New customer must complete questionnaire
-      // Let the user choose their health journey
-setTimeout(() => {
-  navigate('/journey');
-}, 700);
+      setTimeout(() => {
+        if (role === 'partner') {
+          navigate('/partner-dashboard');
+        } else {
+          navigate('/journey');
+        }
+      }, 700);
     }
   };
 
   return (
     <AuthLayout
-      leftEyebrow="A LITTLE SPACE, JUST FOR YOU ✨"
+        leftEyebrow="A LITTLE SPACE, JUST FOR YOU ✨"
       leftHeadline="Let's start with you."
       leftSupportingText="No pressure to have it all figured out. We'll take things one little step at a time."
-      leftIllustration={<AuthIllustration mode="register" />}
-      leftTagline="The Science of being 'her'."
+      leftIllustration={
+        <div className="w-full overflow-hidden shadow-xs">
+          <img
+            src="/joyful_trio.png"
+            alt="Women across different stages of life supported by Baikology"
+            className="w-full h-auto block object-contain"
+          />
+        </div>
+      }
+      // leftTagline="The Science of being 'her'."
       reassuranceText="Your health is personal. We treat it that way."
     >
       <div>
         {/* Card Header */}
         <div className="text-center sm:text-left mb-6">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#DDF3DE] text-[11px] font-bold text-[#2C6336] uppercase tracking-wider mb-2">
-            <Sparkles className="w-3 h-3 text-[#367942]" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#829477]/15 border border-[#829477]/30 text-[11px] font-bold font-['Plus_Jakarta_Sans',sans-serif] text-[var(--text-primary)] uppercase tracking-wider mb-3">
+            <Sparkles className="w-3 h-3 text-[#829477]" />
             New Account
           </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#403344] font-['Nunito',sans-serif] tracking-tight">
-            Create your Baikology account 🌸
+          <h2 className="text-2xl sm:text-[28px] font-semibold text-[var(--text-primary)] font-['Fraunces',serif] tracking-tight leading-tight">
+            Create your Baikology account
           </h2>
-          <p className="text-xs sm:text-sm text-[#817583] mt-1">
-            A little clarity starts here.
+          <p className="text-xs sm:text-sm text-[var(--text-secondary)] font-['Nunito_Sans',sans-serif] mt-1.5">
+            {role === 'partner'
+              ? 'Connect through BaiBond to support her with care and privacy.'
+              : 'A little clarity starts here.'}
           </p>
+        </div>
+
+        {/* Role Selector: Girl vs Partner */}
+        <div className="grid grid-cols-2 gap-2 p-1.5 rounded-[16px] bg-[var(--bg-canvas)] border border-[var(--border-chai)] mb-5">
+          <button
+            type="button"
+            onClick={() => {
+              setRole('girl');
+              setErrors({});
+              setServerNotice(null);
+            }}
+            className={`py-2.5 px-3 rounded-[12px] text-xs font-semibold font-['Plus_Jakarta_Sans',sans-serif] transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              role === 'girl'
+                ? 'bg-[#354B3B] text-[#F7F1E6] shadow-xs'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <span>🌸</span>
+            <span>Register as a Girl</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setRole('partner');
+              setErrors({});
+              setServerNotice(null);
+            }}
+            className={`py-2.5 px-3 rounded-[12px] text-xs font-semibold font-['Plus_Jakarta_Sans',sans-serif] transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              role === 'partner'
+                ? 'bg-[#354B3B] text-[#F7F1E6] shadow-xs'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <Heart className={`w-3.5 h-3.5 ${role === 'partner' ? 'text-[#E6C879]' : 'text-[#B9A8C9]'}`} />
+            <span>Register as a Partner</span>
+          </button>
         </div>
 
         {/* Server Notice Banner */}
         {serverNotice && (
           <div
-            className={`p-4 rounded-2xl mb-5 text-xs border leading-relaxed animate-in fade-in duration-200 ${
+            className={`p-4 rounded-[16px] mb-5 text-xs border leading-relaxed animate-in fade-in duration-200 font-['Nunito_Sans',sans-serif] ${
               serverNotice.type === 'info'
-                ? 'bg-[#E9DFFF]/40 border-[#CFBFF2] text-[#403344]'
+                ? 'bg-[#B9A8C9]/15 border-[#B9A8C9]/45 text-[var(--text-primary)]'
                 : serverNotice.type === 'error'
-                ? 'bg-[#FDF4F6] border-[#F2C4D4] text-[#8C2C4E]'
-                : 'bg-[#DDF3DE]/50 border-[#BDDFBF] text-[#2C6336]'
+                ? 'bg-[#C77F62]/15 border-[#C77F62]/45 text-[var(--text-primary)]'
+                : 'bg-[#829477]/15 border-[#829477]/45 text-[var(--text-primary)]'
             }`}
           >
             <div className="flex items-start gap-2.5">
               {serverNotice.type === 'info' ? (
-                <Info className="w-4 h-4 text-[#756291] flex-shrink-0 mt-0.5" />
+                <Info className="w-4 h-4 text-[#B9A8C9] flex-shrink-0 mt-0.5" />
               ) : (
-                <AlertCircle className="w-4 h-4 text-[#C95B7E] flex-shrink-0 mt-0.5" />
+                <AlertCircle
+                  className={`w-4 h-4 flex-shrink-0 mt-0.5 ${
+                    serverNotice.type === 'error' ? 'text-[#C77F62]' : 'text-[#829477]'
+                  }`}
+                />
               )}
               <div>
-                <p className="font-bold mb-0.5">{serverNotice.title}</p>
-                <p>{serverNotice.message}</p>
+                <p className="font-bold font-['Plus_Jakarta_Sans',sans-serif] mb-0.5">{serverNotice.title}</p>
+                <p className="text-[var(--text-secondary)]">{serverNotice.message}</p>
               </div>
             </div>
           </div>
@@ -193,6 +277,37 @@ setTimeout(() => {
             disabled={isSubmitting}
           />
 
+          {role === 'girl' ? (
+            <FormField
+              id="age"
+              label="Your age"
+              type="number"
+              placeholder="e.g., 22"
+              value={formData.age}
+              onChange={handleChange}
+              error={errors.age}
+              required
+              disabled={isSubmitting}
+            />
+          ) : (
+            <div className="space-y-1">
+              <FormField
+                id="girlIdentifier"
+                label="Her BaiBond code or registered email"
+                type="text"
+                placeholder="e.g., BAI-7X9K2M or her@email.com"
+                value={formData.girlIdentifier}
+                onChange={handleChange}
+                error={errors.girlIdentifier}
+                required
+                disabled={isSubmitting}
+              />
+              <p className="text-[11px] text-[var(--text-secondary)] font-['Nunito_Sans',sans-serif] pl-1">
+                We&apos;ll send her a connection request. You&apos;ll only see what she explicitly chooses to share.
+              </p>
+            </div>
+          )}
+
           <div className="space-y-1.5">
             <PasswordField
               id="password"
@@ -222,7 +337,7 @@ setTimeout(() => {
 
           {/* Terms & Privacy Agreement Checkbox */}
           <div className="pt-1">
-            <div className="flex items-start gap-2.5 text-xs text-[#817583]">
+            <div className="flex items-start gap-2.5 text-xs text-[var(--text-secondary)] font-['Nunito_Sans',sans-serif]">
               <input
                 id="agreeTerms"
                 type="checkbox"
@@ -230,7 +345,7 @@ setTimeout(() => {
                 checked={formData.agreeTerms}
                 onChange={handleChange}
                 disabled={isSubmitting}
-                className="mt-1 w-4 h-4 rounded-md border-[#E9DFFF] text-[#756291] focus:ring-[#E9DFFF] focus:ring-offset-0 cursor-pointer accent-[#756291] flex-shrink-0"
+                className="mt-1 w-4 h-4 rounded border-[var(--border-chai)] text-[#354B3B] focus:ring-[#829477]/30 focus:ring-offset-0 cursor-pointer accent-[#354B3B] flex-shrink-0"
               />
               <label htmlFor="agreeTerms" className="leading-snug cursor-pointer select-none">
                 I agree to Baikology's{' '}
@@ -240,7 +355,7 @@ setTimeout(() => {
                     e.stopPropagation();
                     alert('Baikology Terms & Privacy: We commit to zero data-brokerage, strict privacy, and full autonomy over your personal health notes.');
                   }}
-                  className="font-bold text-[#403344] hover:underline inline"
+                  className="font-bold font-['Plus_Jakarta_Sans',sans-serif] text-[var(--text-primary)] hover:text-[#354B3B] dark:hover:text-[#E6C879] hover:underline inline cursor-pointer"
                 >
                   Privacy Commitments
                 </button>{' '}
@@ -248,7 +363,7 @@ setTimeout(() => {
               </label>
             </div>
             {errors.agreeTerms && (
-              <p className="text-xs text-[#8C2C4E] font-medium flex items-center gap-1.5 mt-1.5">
+              <p className="text-xs text-[#C77F62] font-medium flex items-center gap-1.5 mt-1.5 font-['Nunito_Sans',sans-serif]">
                 <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                 <span>{errors.agreeTerms}</span>
               </p>
@@ -260,17 +375,17 @@ setTimeout(() => {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-3.5 px-6 rounded-full text-sm font-bold text-[#403344] bg-gradient-to-r from-[#F9DDE5] via-[#E9DFFF] to-[#DDF3DE] hover:shadow-md hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center gap-2 shadow-[0_6px_20px_rgba(233,223,255,0.6)]"
+              className="w-full py-3.5 px-6 rounded-[16px] text-sm font-semibold font-['Plus_Jakarta_Sans',sans-serif] text-[#F7F1E6] bg-[#354B3B] hover:bg-[#2a3c2f] hover:shadow-md active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center gap-2 shadow-sm cursor-pointer"
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin text-[#756291]" />
+                  <Loader2 className="w-4 h-4 animate-spin text-[#E6C879]" />
                   <span>Creating your space...</span>
                 </>
               ) : (
                 <>
                   <span>Create my account</span>
-                  <ArrowRight className="w-4 h-4 text-[#756291]" />
+                  <ArrowRight className="w-4 h-4 text-[#E6C879]" />
                 </>
               )}
             </button>
@@ -278,11 +393,11 @@ setTimeout(() => {
         </form>
 
         {/* Footer Navigation Link */}
-        <div className="text-center mt-6 pt-5 border-t border-[#E9DFFF]/70 text-xs sm:text-sm text-[#817583]">
+        <div className="text-center mt-6 pt-5 border-t border-[var(--border-chai)]/70 text-xs sm:text-sm text-[var(--text-secondary)] font-['Nunito_Sans',sans-serif]">
           <span>Already have an account? </span>
           <Link
             to="/login"
-            className="font-bold text-[#403344] hover:text-[#756291] hover:underline underline-offset-4 transition-colors"
+            className="font-bold font-['Plus_Jakarta_Sans',sans-serif] text-[var(--text-primary)] hover:text-[#354B3B] dark:hover:text-[#E6C879] hover:underline underline-offset-4 transition-colors"
           >
             Log in here
           </Link>

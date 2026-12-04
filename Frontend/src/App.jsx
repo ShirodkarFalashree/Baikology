@@ -1,11 +1,13 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { ThemeProvider } from './context/ThemeContext';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import QuestionnairePage from './pages/QuestionnairePage';
 import DashboardPage from './pages/DashboardPage';
+import PartnerDashboardPage from './pages/PartnerDashboardPage';
 import JourneySelectionPage from './pages/JourneySelectionPage';
 import PregnancyOnboardingPage from './pages/PregnancyOnboardingPage';
 import PregnancyDashboardPage from './pages/PregnancyDashboardPage';
@@ -14,7 +16,8 @@ import PregnancyGuidePage from './pages/PregnancyGuidePage';
 import PregnancyCareLayout from './components/PregnancyCareLayout';
 export default function App() {
   return (
-    <BrowserRouter>
+    <ThemeProvider>
+      <BrowserRouter>
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
@@ -56,6 +59,8 @@ export default function App() {
         <Route path="/mood-check-in" element={<DashboardPage initialTab="mood" />} />
         <Route path="/learn" element={<DashboardPage initialTab="learn" />} />
         <Route path="/insights" element={<DashboardPage initialTab="learn" />} />
+        <Route path="/baibond" element={<DashboardPage initialTab="baibond" />} />
+        <Route path="/partner-dashboard" element={<PartnerDashboardPage />} />
         <Route path="/profile" element={<DashboardPage initialTab="settings" />} />
         <Route path="/settings" element={<DashboardPage initialTab="settings" />} />
 
@@ -63,5 +68,6 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
+    </ThemeProvider>
   );
 }

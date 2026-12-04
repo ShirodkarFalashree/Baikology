@@ -15,6 +15,7 @@ import {
   Shield,
   Heart,
   Droplet,
+  Droplets,
   ChevronRight,
   ChevronLeft,
   Search,
@@ -26,12 +27,19 @@ import {
   CalendarDays,
   Info,
   Sparkle,
+  Moon,
+  Sun,
 } from 'lucide-react';
+import { useTheme } from '../context/ThemeContext';
 import {
   getCurrentUser,
   logMoodCheckIn,
   getMoodInsights,
+  updatePeriodStartDate,
+  getBaiBondNotifications,
+  markAllBaiBondNotificationsRead,
 } from '../api/auth';
+import { notifyUnseenWebNotifications } from '../utils/webNotifications';
 import {
   analyzeCycle,
   generateMonthCalendar,
@@ -41,6 +49,7 @@ import {
 import DearDiaryChatbot from '../components/DearDiaryChatbot';
 import MainHealthChatbot from '../components/MainHealthChatbot';
 import ArticleReaderModal from '../components/ArticleReaderModal';
+import BaiBondSettingsPanel from '../components/BaiBondSettingsPanel';
 import { WELLNESS_ARTICLES, getTunedArticles } from '../data/wellnessArticles';
 
 // Helper to get local YYYY-MM-DD date string (consistent across all local timezones)
@@ -56,6 +65,7 @@ export default function DashboardPage({ initialTab = 'home' }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { tab: paramTab } = useParams();
+  const { isDark, toggleTheme } = useTheme();
 
   // Helper to determine active tab from route / URL
   const getTabFromRoute = useCallback(() => {
@@ -64,12 +74,14 @@ export default function DashboardPage({ initialTab = 'home' }) {
       if (paramTab === 'cycle' || paramTab === 'my-cycle') return 'cycle';
       if (paramTab === 'mood' || paramTab === 'mood-check-in') return 'mood';
       if (paramTab === 'learn' || paramTab === 'articles') return 'learn';
+      if (paramTab === 'baibond') return 'baibond';
       if (paramTab === 'settings' || paramTab === 'profile') return 'settings';
       return 'home';
     }
     if (path.startsWith('/cycle') || path.startsWith('/my-cycle')) return 'cycle';
     if (path.startsWith('/mood')) return 'mood';
     if (path.startsWith('/learn') || path.startsWith('/insights')) return 'learn';
+    if (path.startsWith('/baibond')) return 'baibond';
     if (path.startsWith('/profile') || path.startsWith('/settings')) return 'settings';
     if (path.startsWith('/dashboard') || path.startsWith('/home')) return 'home';
     return initialTab;
@@ -95,6 +107,8 @@ export default function DashboardPage({ initialTab = 'home' }) {
       navigate('/mood');
     } else if (targetTab === 'learn') {
       navigate('/learn');
+    } else if (targetTab === 'baibond') {
+      navigate('/baibond');
     } else if (targetTab === 'settings') {
       navigate('/profile');
     }
@@ -121,6 +135,12 @@ const [insightsError, setInsightsError] = useState('');
   });
   const [previousMood, setPreviousMood] = useState(null);
   const [isMoodPickerOpen, setIsMoodPickerOpen] = useState(false);
+  const [isPeriodModalOpen, setIsPeriodModalOpen] = useState(false);
+  const [periodStartInput, setPeriodStartInput] = useState('');
+  const [isSavingPeriod, setIsSavingPeriod] = useState(false);
+  const [periodSaveError, setPeriodSaveError] = useState('');
+  const [baibondUnreadCount, setBaibondUnreadCount] = useState(0);
+  const [baibondLiveBanner, setBaibondLiveBanner] = useState(null);
   const [selectedArticle, setSelectedArticle] = useState(null);
   const [activeArticleModal, setActiveArticleModal] = useState(null);
   const [articleCategoryFilter, setArticleCategoryFilter] = useState('all');
@@ -147,6 +167,10 @@ const [insightsError, setInsightsError] = useState('');
         const response = await getCurrentUser(token);
         if (response.success && response.data?.user) {
           const userData = response.data.user;
+          if (userData.role === 'partner') {
+            navigate('/partner-dashboard', { replace: true });
+            return;
+          }
           setUser(userData);
           localStorage.setItem('baikology_user', JSON.stringify(userData));
 
@@ -234,6 +258,39 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
     cancelled = true;
   };
 }, [isLoading, moodLogs]);
+
+  // Poll BaiBond notifications for partner connection requests
+  useEffect(() => {
+    if (isLoading) return;
+    const token = localStorage.getItem('baikology_token');
+    if (!token) return;
+
+    let cancelled = false;
+    const checkGirlNotifications = async () => {
+      const res = await getBaiBondNotifications(token);
+      if (cancelled || !res.success) return;
+      const list = res.data?.notifications || [];
+      setBaibondUnreadCount(res.data?.unreadCount || 0);
+      const newlyShown = await notifyUnseenWebNotifications(
+        list,
+        () => handleTabChange('baibond'),
+        user?.id
+      );
+      if (newlyShown.length > 0) {
+        setBaibondLiveBanner(newlyShown[0]);
+      }
+    };
+
+    checkGirlNotifications();
+    const intervalId = setInterval(() => {
+      checkGirlNotifications();
+    }, 10000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(intervalId);
+    };
+  }, [isLoading]);
   const q = user?.questionnaire || {};
 
   // Comprehensive Cycle Analysis from User Questionnaire Profile (Hooks called unconditionally at top level)
@@ -307,6 +364,73 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
     }
   };
 
+  const handleOpenPeriodModal = (prefillDate = null) => {
+    const defaultDate =
+      prefillDate ||
+      user?.questionnaire?.lastPeriodDate ||
+      formatLocalDate(new Date());
+    setPeriodStartInput(defaultDate);
+    setPeriodSaveError('');
+    setIsPeriodModalOpen(true);
+  };
+
+  const handleUpdatePeriodStart = async (dateToSave) => {
+    const cleanDate = (dateToSave || periodStartInput || '').trim();
+    if (!cleanDate || !/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) {
+      setPeriodSaveError('Please select a valid period start date.');
+      return;
+    }
+
+    setIsSavingPeriod(true);
+    setPeriodSaveError('');
+    const token = localStorage.getItem('baikology_token');
+
+    // Optimistically update user questionnaire in state & localStorage so phases shift immediately
+    setUser((prev) => {
+      if (!prev) return prev;
+      const updatedUser = {
+        ...prev,
+        questionnaire: {
+          ...(prev.questionnaire || {}),
+          lastPeriodDate: cleanDate,
+        },
+      };
+      localStorage.setItem('baikology_user', JSON.stringify(updatedUser));
+      return updatedUser;
+    });
+    setSelectedCalendarCell(null);
+
+    if (token) {
+      try {
+        const res = await updatePeriodStartDate(cleanDate, token);
+        if (res && !res.success) {
+          setPeriodSaveError(res.message || 'Could not save to server.');
+          setIsSavingPeriod(false);
+          return;
+        }
+        if (res?.data?.questionnaire) {
+          setUser((prev) => {
+            if (!prev) return prev;
+            const updatedUser = {
+              ...prev,
+              questionnaire: res.data.questionnaire,
+            };
+            localStorage.setItem('baikology_user', JSON.stringify(updatedUser));
+            return updatedUser;
+          });
+        }
+      } catch (err) {
+        console.error('Failed to update period start date:', err);
+        setPeriodSaveError('Could not connect to server.');
+        setIsSavingPeriod(false);
+        return;
+      }
+    }
+
+    setIsSavingPeriod(false);
+    setIsPeriodModalOpen(false);
+  };
+
   const handleLogout = () => {
     localStorage.removeItem('baikology_token');
     localStorage.removeItem('baikology_user');
@@ -351,29 +475,44 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
   const estimatedDaysToPeriod = cycleAnalysis.daysUntilNextPeriod;
 
   const moodOptions = [
-    { label: 'Happy', desc: 'Sunny & energized', emoji: '😊', color: '#FFF0B8', textColor: '#826500' },
-    { label: 'Calm', desc: 'Peaceful & grounded', emoji: '😌', color: '#DDF3DE', textColor: '#2C6336' },
-    { label: 'Meh', desc: 'In-between / okay-ish', emoji: '😐', color: '#F3E8FF', textColor: '#6B21A8' },
-    { label: 'Overwhelmed', desc: 'Heavy on my mind', emoji: '🤯', color: '#FFE4E6', textColor: '#9F1239' },
-    { label: 'Low', desc: 'Tender & quiet', emoji: '🥺', color: '#E0E7FF', textColor: '#3730A3' },
+    { label: 'Happy', desc: 'Sunny & energized', emoji: '😊', color: '#E6C879', textColor: '#493C35' },
+    { label: 'Calm', desc: 'Peaceful & grounded', emoji: '😌', color: '#829477', textColor: '#FFFFFF' },
+    { label: 'Meh', desc: 'In-between / okay-ish', emoji: '😐', color: '#D7C6AE', textColor: '#493C35' },
+    { label: 'Overwhelmed', desc: 'Heavy on my mind', emoji: '🤯', color: '#C77F62', textColor: '#FFFFFF' },
+    { label: 'Low', desc: 'Tender & quiet', emoji: '🥺', color: '#B9A8C9', textColor: '#493C35' },
   ];
 
+  const now = new Date();
+  const hour = now.getHours();
+  const timeGreeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const todayHeadingDate = now.toLocaleDateString('en-US', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+
   return (
-    <div className="min-h-screen bg-[#FDF9F4] text-[#403344] font-['Plus_Jakarta_Sans',sans-serif] flex flex-col md:flex-row selection:bg-[#F9DDE5]">
-      {/* ================= SIDEBAR NAVIGATION ================= */}
-      <aside className="w-full md:w-64 bg-white border-r border-[#E9DFFF]/70 flex flex-col shrink-0 p-5 justify-between">
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col md:flex-row selection:bg-[#C77F62]/25 transition-colors duration-200">
+      {/* ================= SIDEBAR NAVIGATION (Deep Tulsi / Deep Forest) ================= */}
+      <aside
+        className={`w-full md:w-64 flex flex-col shrink-0 p-5 justify-between border-r transition-colors duration-200 ${
+          isDark
+            ? 'bg-[#18231D] border-[#455448] text-[#F7F1E6]'
+            : 'bg-[#354B3B] border-[#2A3C2F] text-[#F7F1E6]'
+        }`}
+      >
         <div className="space-y-6">
-          {/* Baikology Logo */}
-          <Link to="/" className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#F9DDE5] via-[#E9DFFF] to-[#FFF0B8] flex items-center justify-center shadow-xs">
-              <span className="text-lg">🌸</span>
+          {/* Baikology Botanical Logo */}
+          <Link to="/" className="flex items-center gap-3 px-1">
+            <div className="w-10 h-10 rounded-2xl bg-[#F7F1E6]/12 border border-[#F7F1E6]/20 flex items-center justify-center shadow-xs">
+              <span className="text-lg">🌿</span>
             </div>
             <div>
-              <span className="font-extrabold text-xl tracking-tight text-[#403344] font-['Nunito',sans-serif] block">
+              <span className="font-semibold text-xl tracking-tight text-[#F7F1E6] font-['Fraunces',serif] block">
                 Baikology
               </span>
-              <span className="text-[10px] text-[#817583] font-medium block -mt-1">
-                Your private health space
+              <span className="text-[10px] text-[#C4CBBE] font-medium block -mt-0.5">
+                The Science of being &apos;her&apos;.
               </span>
             </div>
           </Link>
@@ -384,11 +523,11 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
               onClick={() => handleTabChange('home')}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
                 activeTab === 'home'
-                  ? 'bg-[#E9DFFF] text-[#403344] shadow-xs'
-                  : 'text-[#817583] hover:bg-[#FFFAF5] hover:text-[#403344]'
+                  ? 'bg-[#F7F1E6]/18 text-[#F7F1E6] shadow-xs'
+                  : 'text-[#C4CBBE] hover:bg-[#F7F1E6]/10 hover:text-[#F7F1E6]'
               }`}
             >
-              <Home className="w-4 h-4 text-[#756291]" />
+              <Home className="w-4 h-4 text-[#E6C879]" />
               <span>Home</span>
             </button>
 
@@ -396,11 +535,11 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
               onClick={() => handleTabChange('cycle')}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
                 activeTab === 'cycle'
-                  ? 'bg-[#E9DFFF] text-[#403344] shadow-xs'
-                  : 'text-[#817583] hover:bg-[#FFFAF5] hover:text-[#403344]'
+                  ? 'bg-[#F7F1E6]/18 text-[#F7F1E6] shadow-xs'
+                  : 'text-[#C4CBBE] hover:bg-[#F7F1E6]/10 hover:text-[#F7F1E6]'
               }`}
             >
-              <Calendar className="w-4 h-4 text-[#756291]" />
+              <Calendar className="w-4 h-4 text-[#E6C879]" />
               <span>My Cycle</span>
             </button>
 
@@ -408,11 +547,11 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
               onClick={() => handleTabChange('mood')}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
                 activeTab === 'mood'
-                  ? 'bg-[#E9DFFF] text-[#403344] shadow-xs'
-                  : 'text-[#817583] hover:bg-[#FFFAF5] hover:text-[#403344]'
+                  ? 'bg-[#F7F1E6]/18 text-[#F7F1E6] shadow-xs'
+                  : 'text-[#C4CBBE] hover:bg-[#F7F1E6]/10 hover:text-[#F7F1E6]'
               }`}
             >
-              <Smile className="w-4 h-4 text-[#756291]" />
+              <Smile className="w-4 h-4 text-[#B9A8C9]" />
               <span>Mood Check-in</span>
             </button>
 
@@ -420,80 +559,131 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
               onClick={() => handleTabChange('learn')}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
                 activeTab === 'learn'
-                  ? 'bg-[#E9DFFF] text-[#403344] shadow-xs'
-                  : 'text-[#817583] hover:bg-[#FFFAF5] hover:text-[#403344]'
+                  ? 'bg-[#F7F1E6]/18 text-[#F7F1E6] shadow-xs'
+                  : 'text-[#C4CBBE] hover:bg-[#F7F1E6]/10 hover:text-[#F7F1E6]'
               }`}
             >
-              <BookOpen className="w-4 h-4 text-[#756291]" />
+              <BookOpen className="w-4 h-4 text-[#829477]" />
               <span>Learn & Articles</span>
+            </button>
+
+            <button
+              onClick={() => {
+                handleTabChange('baibond');
+                if (baibondUnreadCount > 0) {
+                  const token = localStorage.getItem('baikology_token');
+                  if (token) markAllBaiBondNotificationsRead(token);
+                  setBaibondUnreadCount(0);
+                  setBaibondLiveBanner(null);
+                }
+              }}
+              className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
+                activeTab === 'baibond'
+                  ? 'bg-[#F7F1E6]/18 text-[#F7F1E6] shadow-xs'
+                  : 'text-[#C4CBBE] hover:bg-[#F7F1E6]/10 hover:text-[#F7F1E6]'
+              }`}
+            >
+              <span className="flex items-center gap-3">
+                <Heart className="w-4 h-4 text-[#D99578]" />
+                <span>BaiBond Partner</span>
+              </span>
+              {baibondUnreadCount > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-[#C77F62] text-white text-[10px] font-extrabold">
+                  {baibondUnreadCount}
+                </span>
+              )}
             </button>
 
             <button
               onClick={() => handleTabChange('settings')}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
                 activeTab === 'settings'
-                  ? 'bg-[#E9DFFF] text-[#403344] shadow-xs'
-                  : 'text-[#817583] hover:bg-[#FFFAF5] hover:text-[#403344]'
+                  ? 'bg-[#F7F1E6]/18 text-[#F7F1E6] shadow-xs'
+                  : 'text-[#C4CBBE] hover:bg-[#F7F1E6]/10 hover:text-[#F7F1E6]'
               }`}
             >
-              <Settings className="w-4 h-4 text-[#756291]" />
-              <span>Profile & Questionnaire</span>
+              <Settings className="w-4 h-4 text-[#C4CBBE]" />
+              <span>Profile & Preferences</span>
             </button>
           </nav>
         </div>
 
-        {/* User Card at bottom of sidebar */}
-        <div className="pt-6 border-t border-[#E9DFFF]/70 space-y-3">
-          <div className="flex items-center justify-between p-2 rounded-2xl bg-[#FFFAF5] border border-[#F9DDE5]">
-            <div className="flex items-center gap-2.5 overflow-hidden">
-              <div className="w-9 h-9 rounded-full bg-[#E9DFFF] text-[#756291] font-bold flex items-center justify-center shrink-0 text-sm">
-                {userName.charAt(0).toUpperCase()}
-              </div>
-              <div className="truncate">
-                <p className="text-xs font-bold text-[#403344] truncate">
-                  {userName}
-                </p>
-                <p className="text-[11px] text-[#817583] truncate">{user?.email}</p>
-              </div>
-            </div>
-            <button
-              onClick={handleLogout}
-              title="Sign out"
-              className="p-1.5 rounded-xl hover:bg-[#F9DDE5] text-[#817583] hover:text-[#403344] transition-colors"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
+        {/* Warm Encouragement + User Card at bottom of sidebar */}
+        <div className="pt-6 border-t border-[#F7F1E6]/15 space-y-3">
+          <div className="p-3 rounded-2xl bg-[#F7F1E6]/10 border border-[#F7F1E6]/15 text-xs">
+            <p className="font-bold text-[#F7F1E6]">You&apos;re doing great, {userName}! ♡</p>
+            <p className="text-[11px] text-[#C4CBBE] mt-0.5 truncate">{user?.email}</p>
           </div>
+          <button
+            onClick={handleLogout}
+            className="w-full py-2.5 px-4 rounded-2xl bg-[#F7F1E6]/10 hover:bg-[#C77F62]/30 text-[#F7F1E6] text-xs font-bold flex items-center justify-center gap-2 transition-colors"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>Log out</span>
+          </button>
         </div>
       </aside>
 
       {/* ================= MAIN CONTENT VIEWPORT ================= */}
       <main className="flex-1 overflow-y-auto max-h-screen p-4 sm:p-8 space-y-8">
+        {baibondLiveBanner && activeTab !== 'baibond' && (
+          <div
+            onClick={() => {
+              handleTabChange('baibond');
+              setBaibondLiveBanner(null);
+            }}
+            className="cursor-pointer p-4 rounded-2xl bg-[#354B3B] text-[#F7F1E6] shadow-md flex items-center justify-between gap-3 animate-in fade-in slide-in-from-top-3 duration-200 border border-[#829477]/40"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <Bell className="w-5 h-5 text-[#E6C879] shrink-0" />
+              <div className="min-w-0">
+                <div className="text-xs font-extrabold truncate">{baibondLiveBanner.title}</div>
+                <div className="text-xs text-[#F7F1E6]/85 truncate">{baibondLiveBanner.message}</div>
+              </div>
+            </div>
+            <span className="text-xs font-bold text-[#E6C879] shrink-0">View &rarr;</span>
+          </div>
+        )}
+
         {/* Top greeting bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#DDF3DE] text-[11px] font-bold text-[#2C6336] uppercase tracking-wider mb-1.5">
-              <Sparkles className="w-3 h-3 text-[#367942]" />
-              Baikology Space · Cycle Profile Active
+            <div className="text-xs font-semibold text-[var(--text-secondary)] mb-1">
+              {todayHeadingDate}
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#403344] font-['Nunito',sans-serif]">
-              Good morning, {userName}! 🌸
+            <h1 className="text-2xl sm:text-4xl font-semibold text-[var(--text-primary)] font-['Fraunces',serif] tracking-tight">
+              {timeGreeting}, {userName}! 🌸
             </h1>
-            <p className="text-xs sm:text-sm text-[#817583]">
-              Here's a gentle overview of where you are in your cycle and wellness journey.
+            <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1">
+              Let&apos;s take a moment to check in with yourself today.
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {/* Dark / Light Theme Toggle */}
             <button
-            onClick={() => navigate('/journey')}
-            className="rounded-xl border border-[#E9DFFF] bg-white px-4 py-2 text-sm text-[#80629F]"
-          >
-            Change journey
-          </button>
+              type="button"
+              onClick={toggleTheme}
+              title={isDark ? 'Switch to Ghar Cream (Light)' : 'Switch to Forest Night (Dark)'}
+              className={`px-3 py-2 rounded-full border text-xs font-bold flex items-center gap-1.5 transition-all ${
+                isDark
+                  ? 'bg-[#2B3A30] border-[#455448] text-[#E6C879] hover:bg-[#354B3B]'
+                  : 'bg-[#354B3B] border-[#354B3B] text-[#F7F1E6] hover:bg-[#293B2E]'
+              }`}
+            >
+              {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+              <span>{isDark ? 'Light' : 'Dark'}</span>
+            </button>
+
+            <button
+              onClick={() => navigate('/journey')}
+              className="rounded-full border border-[var(--border-chai)] bg-[var(--bg-card)] px-4 py-2 text-xs font-bold text-[var(--text-primary)] hover:border-[#829477] transition-colors"
+            >
+              Change journey
+            </button>
             <button
               onClick={() => setIsMoodPickerOpen(true)}
-              className="px-4 py-2.5 rounded-full bg-[#756291] hover:bg-[#5e4b78] text-white text-xs sm:text-sm font-bold shadow-xs hover:shadow transition-all flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2 rounded-full bg-[#C77F62] hover:bg-[#b56d50] text-white text-xs font-bold shadow-xs hover:shadow transition-all flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Log mood</span>
@@ -504,18 +694,24 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
         {/* ================= TAB: HOME (Dashboard Screen 07) ================= */}
         {activeTab === 'home' && (
           <div className="space-y-6 animate-in fade-in duration-200">
-            {/* Dynamic Cycle Day & Biological Phase Banner */}
-            <div className="bg-gradient-to-br from-[#FFF8EE] via-[#FDF5F7] to-[#F5EFFF] rounded-[32px] p-6 sm:p-8 border border-[#E9DFFF] shadow-xs relative overflow-hidden flex flex-col justify-between">
-              <div className="relative z-10 max-w-2xl space-y-2">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/80 backdrop-blur-sm border border-[#E9DFFF] text-xs font-bold text-[#756291]">
-                  <span>Cycle Day {cycleAnalysis.cycleDay}</span>
+            {/* Dynamic Cycle Day & Biological Phase Hero Card (Deep Tulsi) */}
+            <div
+              className={`rounded-[32px] p-6 sm:p-8 shadow-sm relative overflow-hidden flex flex-col justify-between border ${
+                isDark
+                  ? 'bg-gradient-to-br from-[#2B3A30] via-[#223027] to-[#18231D] border-[#455448] text-[#F7F1E6]'
+                  : 'bg-gradient-to-br from-[#354B3B] via-[#2C4032] to-[#233428] border-[#2A3C2F] text-[#F7F1E6]'
+              }`}
+            >
+              <div className="relative z-10 max-w-2xl space-y-2.5">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F7F1E6]/12 border border-[#F7F1E6]/20 text-[11px] font-bold uppercase tracking-wider text-[#E6C879]">
+                  <span>Your Body Today</span>
                   <span>•</span>
-                  <span className="text-[#403344]">{cycleAnalysis.phaseName}</span>
+                  <span className="text-[#F7F1E6]">Day {cycleAnalysis.cycleDay}</span>
                 </div>
-                <h2 className="text-xl sm:text-2xl font-extrabold text-[#403344] font-['Nunito',sans-serif]">
-                  {cycleAnalysis.phaseHeadline}
+                <h2 className="text-2xl sm:text-3xl font-semibold text-[#F7F1E6] font-['Fraunces',serif]">
+                  {cycleAnalysis.phaseName}
                 </h2>
-                <p className="text-xs sm:text-sm text-[#817583] leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#C4CBBE] leading-relaxed">
                   {cycleAnalysis.phaseDescription}
                 </p>
               </div>
@@ -523,29 +719,29 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
               <div className="relative z-10 pt-5 flex flex-wrap items-center gap-3">
                 <button
                   onClick={() => handleTabChange('cycle')}
-                  className="px-5 py-2.5 rounded-full bg-[#403344] hover:bg-[#2b222e] text-white text-xs font-bold transition-all shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
+                  className="px-5 py-2.5 rounded-full bg-[#F7F1E6] hover:bg-[#EFE6D5] text-[#493C35] text-xs font-bold transition-all shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <span>View cycle calendar</span>
+                  <span>Explore your cycle</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
-                <span className="text-[11px] text-[#756291] font-semibold bg-white/80 px-3 py-1.5 rounded-full border border-[#E9DFFF]">
+                <span className="text-[11px] text-[#F7F1E6] font-semibold bg-[#F7F1E6]/10 px-3.5 py-1.5 rounded-full border border-[#F7F1E6]/15">
                   Next period: {cycleAnalysis.nextPeriodDateFormatted} (~{cycleAnalysis.daysUntilNextPeriod} days)
                 </span>
-                <span className="text-[11px] text-[#2C6336] font-semibold bg-[#DDF3DE]/80 px-3 py-1.5 rounded-full border border-[#DDF3DE]">
-                  Cycle rhythm: {cycleAnalysis.cycleLength} days
+                <span className="text-[11px] text-[#E6C879] font-semibold bg-[#F7F1E6]/10 px-3.5 py-1.5 rounded-full border border-[#F7F1E6]/15">
+                  Cycle length: {cycleAnalysis.cycleLength} days
                 </span>
               </div>
 
-              {/* Decorative serene illustration badge */}
-              <div className="absolute right-4 bottom-2 text-7xl select-none opacity-85 hidden sm:block pointer-events-none">
-                🧘‍♀️
+              {/* Decorative serene botanical illustration */}
+              <div className="absolute right-6 bottom-3 text-7xl select-none opacity-85 hidden sm:block pointer-events-none">
+                🌿
               </div>
             </div>
 
             {/* ================= MOOD BOARD & AI CHATBOT (DEAR DIARY) SIDE-BY-SIDE ================= */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
               {/* Left: The Mood Board (lg:col-span-5) */}
-              <div className="lg:col-span-5 bg-white rounded-[32px] p-6 border border-[#E9DFFF] shadow-xs flex flex-col justify-between space-y-4">
+              <div className="lg:col-span-5 bg-[var(--bg-card)] rounded-[32px] p-6 border border-[var(--border-chai)] shadow-xs flex flex-col justify-between space-y-4">
                 <div>
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
@@ -653,8 +849,9 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
               </div>
             </div>
             
-{/* ================= AI MOOD INSIGHTS ================= */}
-<div className="bg-white rounded-[32px] p-6 sm:p-8 border border-[#E9DFFF] shadow-xs space-y-5">
+{/* ================= AI MOOD INSIGHTS (Jamun Lavender Accent) ================= */}
+<div className="bg-[var(--bg-card)] rounded-[32px] p-6 sm:p-8 border border-[#B9A8C9]/60 shadow-xs space-y-5 relative overflow-hidden">
+  <div className="absolute inset-0 bg-gradient-to-br from-[#B9A8C9]/18 via-transparent to-[#E6C879]/10 pointer-events-none" />
 
   <div className="flex items-center justify-between flex-wrap gap-2">
     <div>
@@ -1246,6 +1443,13 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
           </div>
         )}
 
+        {/* ================= TAB: BAIBOND PARTNER SETTINGS ================= */}
+        {activeTab === 'baibond' && (
+          <BaiBondSettingsPanel
+            onPendingCountChange={(cnt) => setBaibondUnreadCount(cnt)}
+          />
+        )}
+
         {/* ================= TAB: MY CYCLE (Screen 08) ================= */}
         {activeTab === 'cycle' && (
           <div className="space-y-6 animate-in fade-in duration-200">
@@ -1262,7 +1466,7 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
                   </p>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
                   {/* Month Navigation */}
                   <div className="flex items-center gap-1.5 bg-[#FFFAF5] px-3 py-1.5 rounded-full border border-[#E9DFFF]">
                     <button
@@ -1292,6 +1496,15 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
                     className="px-3.5 py-1.5 rounded-full bg-[#E9DFFF] hover:bg-[#d8c7fd] text-[#756291] text-xs font-bold transition-colors"
                   >
                     Today
+                  </button>
+
+                  <button
+                    onClick={() => handleOpenPeriodModal()}
+                    className="px-3.5 py-1.5 rounded-full bg-[#F9DDE5] hover:bg-[#f4c6d3] text-[#9F1239] text-xs font-bold transition-colors shadow-xs flex items-center gap-1.5 border border-[#9F1239]/20"
+                    title="Update your actual period start date to shift cycle predictions"
+                  >
+                    <Droplets className="w-3.5 h-3.5" />
+                    <span>Log Period Start</span>
                   </button>
                 </div>
               </div>
@@ -1508,10 +1721,30 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
                       <span>{cycleAnalysis.fertileWindowStartFormatted} – {cycleAnalysis.fertileWindowEndFormatted}</span>
                     </div>
                   </div>
+
+                  {/* Quick Shift Period Start Button */}
+                  <button
+                    onClick={() => handleOpenPeriodModal(selectedCalendarCell?.dateKey || null)}
+                    className="w-full py-2.5 px-4 rounded-2xl bg-[#F9DDE5]/70 hover:bg-[#F9DDE5] text-[#9F1239] text-xs font-bold border border-[#9F1239]/20 transition-colors flex items-center justify-center gap-2"
+                  >
+                    <Droplets className="w-3.5 h-3.5" />
+                    <span>
+                      {selectedCalendarCell?.date
+                        ? `Mark ${selectedCalendarCell.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} as Period Start`
+                        : 'Prediction off? Set actual period start date'}
+                    </span>
+                  </button>
                 </div>
               </div>
             </div>
           </div>
+        )}
+
+        {/* ================= TAB: BAIBOND PARTNER SETTINGS ================= */}
+        {activeTab === 'baibond' && (
+          <BaiBondSettingsPanel
+            onPendingCountChange={(cnt) => setBaibondUnreadCount(cnt)}
+          />
         )}
 
         {/* ================= TAB: MOOD CHECK-IN (Screen 09) ================= */}
@@ -1728,6 +1961,13 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
           </div>
         )}
 
+        {/* ================= TAB: BAIBOND PARTNER SETTINGS ================= */}
+        {activeTab === 'baibond' && (
+          <BaiBondSettingsPanel
+            onPendingCountChange={(cnt) => setBaibondUnreadCount(cnt)}
+          />
+        )}
+
         {/* ================= TAB: SETTINGS & QUESTIONNAIRE DETAILS (Screen 13) ================= */}
         {activeTab === 'settings' && (
           <div className="max-w-2xl bg-white rounded-[32px] p-6 sm:p-10 border border-[#E9DFFF] shadow-xs space-y-8 animate-in fade-in duration-200">
@@ -1904,6 +2144,13 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
             </div>
           </div>
         )}
+
+        {/* ================= TAB: BAIBOND PARTNER SETTINGS ================= */}
+        {activeTab === 'baibond' && (
+          <BaiBondSettingsPanel
+            onPendingCountChange={(cnt) => setBaibondUnreadCount(cnt)}
+          />
+        )}
       </main>
 
       {/* Instant Mood Picker Modal */}
@@ -1953,6 +2200,70 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
           </div>
         </div>
       )}
+      {/* Period Start Date Modal */}
+      {isPeriodModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#403344]/40 backdrop-blur-xs">
+          <div className="bg-white rounded-[32px] p-6 sm:p-7 max-w-sm w-full border border-[#E9DFFF] shadow-lg space-y-5 animate-in fade-in zoom-in-95 duration-150">
+            <div className="text-center space-y-1.5">
+              <div className="w-11 h-11 rounded-2xl bg-[#F9DDE5] text-[#9F1239] flex items-center justify-center mx-auto mb-1">
+                <Droplets className="w-5 h-5" />
+              </div>
+              <h4 className="text-lg font-extrabold text-[#403344] font-['Nunito',sans-serif]">
+                Log Actual Period Start
+              </h4>
+              <p className="text-xs text-[#817583] leading-relaxed">
+                Predictions aren&apos;t always 100% exact. Enter the actual date your period started and we&apos;ll shift all cycle phases and predictions accordingly.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-[#403344] block">
+                Period Start Date
+              </label>
+              <input
+                type="date"
+                value={periodStartInput}
+                onChange={(e) => {
+                  setPeriodStartInput(e.target.value);
+                  setPeriodSaveError('');
+                }}
+                className="w-full px-4 py-3 rounded-2xl border border-[#E9DFFF] bg-[#FFFAF5] text-sm font-semibold text-[#403344] focus:outline-none focus:ring-2 focus:ring-[#756291]"
+              />
+              {periodSaveError && (
+                <p className="text-xs text-[#9F1239] font-medium">{periodSaveError}</p>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => handleUpdatePeriodStart()}
+                disabled={isSavingPeriod}
+                className="w-full py-3 rounded-full bg-[#756291] hover:bg-[#5e4b78] disabled:opacity-60 text-white font-bold text-xs sm:text-sm shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {isSavingPeriod ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Saving & Shifting Cycle...</span>
+                  </>
+                ) : (
+                  <span>Save & Shift Cycle Phases 🌸</span>
+                )}
+              </button>
+              <button
+                onClick={() => {
+                  setIsPeriodModalOpen(false);
+                  setPeriodSaveError('');
+                }}
+                disabled={isSavingPeriod}
+                className="w-full py-2.5 rounded-full text-xs font-semibold text-[#817583] hover:bg-[#FFFAF5] transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Full Article Reader Modal */}
       {activeArticleModal && (
         <ArticleReaderModal

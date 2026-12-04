@@ -1,9 +1,12 @@
 const User = require('../models/User');
 const MoodLog = require('../models/MoodLog');
+const PartnerConnection = require('../models/PartnerConnection');
+const PartnerNotification = require('../models/PartnerNotification');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { sendPasswordResetEmail } = require('../services/emailService');
 const { generateGroqReply } = require('../services/groqService');
+const { processDearDiaryForBaiBond } = require('../services/baibondService');
 
 // Helper to sign JWT tokens
 function signToken(userId, email, rememberMe = false) {
@@ -18,7 +21,8 @@ function signToken(userId, email, rememberMe = false) {
  */
 exports.register = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, email, password, role, age, girlIdentifier, connectionCode } = req.body;
+    const accountRole = role === 'partner' ? 'partner' : 'girl';
 
     // Validation
     if (!name || !name.trim()) {
@@ -50,6 +54,54 @@ exports.register = async (req, res) => {
       });
     }
 
+    let parsedAge = null;
+    if (accountRole === 'girl' && age !== undefined && age !== null && age !== '') {
+      parsedAge = Number(age);
+      if (isNaN(parsedAge) || parsedAge < 13 || parsedAge > 120) {
+        return res.status(400).json({
+          success: false,
+          detail: 'Please enter a valid age (13 or older).',
+        });
+      }
+    }
+
+    const targetIdentifier = (girlIdentifier || connectionCode || '').trim();
+    let targetGirl = null;
+
+    if (accountRole === 'partner') {
+      if (!targetIdentifier) {
+        return res.status(400).json({
+          success: false,
+          detail: "Please enter her BaiBond connection code or registered email address.",
+        });
+      }
+
+      const isEmail = targetIdentifier.includes('@');
+      targetGirl = await User.findOne(
+        isEmail
+          ? { email: targetIdentifier.toLowerCase(), role: { $ne: 'partner' } }
+          : { connectionCode: targetIdentifier.toUpperCase(), role: { $ne: 'partner' } }
+      );
+
+      if (!targetGirl) {
+        return res.status(404).json({
+          success: false,
+          detail: 'No matching girl account was found for that connection code or email.',
+        });
+      }
+
+      const existingGirlActive = await PartnerConnection.findOne({
+        girlId: targetGirl._id,
+        status: 'accepted',
+      });
+      if (existingGirlActive) {
+        return res.status(400).json({
+          success: false,
+          detail: 'This account already has an active BaiBond partner connection.',
+        });
+      }
+    }
+
     // Check if email already exists
     const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
     if (existingUser) {
@@ -64,23 +116,60 @@ exports.register = async (req, res) => {
       name: name.trim(),
       email: email.toLowerCase().trim(),
       password,
+      role: accountRole,
+      age: parsedAge,
+      isOnboardingCompleted: accountRole === 'partner',
     });
+
+    let pendingConnection = null;
+    if (accountRole === 'partner' && targetGirl) {
+      pendingConnection = await PartnerConnection.create({
+        girlId: targetGirl._id,
+        partnerId: newUser._id,
+        status: 'pending',
+        permissions: {
+          shareCycle: false,
+          sharePeriodDate: false,
+          shareMood: false,
+          shareAIHints: false,
+        },
+      });
+
+      await PartnerNotification.create({
+        recipientId: targetGirl._id,
+        connectionId: pendingConnection._id,
+        type: 'connection_request',
+        title: 'New BaiBond Connection Request',
+        message: `${newUser.name} wants to connect with you on BaiBond.`,
+        suggestedAction: 'Open BaiBond settings in your dashboard to accept or decline.',
+      });
+    }
 
     const token = signToken(newUser._id, newUser.email);
 
     res.status(201).json({
       success: true,
-      message: 'Your account has been created successfully! Welcome to Baikology 🌸',
+      message:
+        accountRole === 'partner'
+          ? 'Partner account created! Your connection request has been sent 🌸'
+          : 'Your account has been created successfully! Welcome to Baikology 🌸',
       token,
       user: {
         id: newUser._id,
         name: newUser.name,
         email: newUser.email,
+        role: newUser.role,
+        age: newUser.age,
+        connectionCode: accountRole === 'girl' ? newUser.connectionCode : undefined,
+        partnerConnectionId: newUser.partnerConnectionId || null,
         isOnboardingCompleted: newUser.isOnboardingCompleted || false,
         questionnaire: newUser.questionnaire || null,
         moodLogs: [],
         diaryMessages: [],
       },
+      pendingConnection: pendingConnection
+        ? { id: pendingConnection._id, status: pendingConnection.status, girlName: targetGirl?.name }
+        : null,
     });
   } catch (error) {
     console.error('Registration error:', error);
@@ -135,6 +224,10 @@ exports.login = async (req, res) => {
         id: user._id,
         name: user.name,
         email: user.email,
+        role: user.role || 'girl',
+        age: user.age || null,
+        connectionCode: (user.role || 'girl') === 'girl' ? user.connectionCode : undefined,
+        partnerConnectionId: user.partnerConnectionId || null,
         isOnboardingCompleted: user.isOnboardingCompleted || false,
         questionnaire: user.questionnaire || null,
         moodLogs: user.moodLogs || [],
@@ -308,12 +401,22 @@ exports.getMe = async (req, res) => {
       }
     }
 
+    // Ensure legacy girl accounts also have a connectionCode
+    if ((user.role || 'girl') === 'girl' && !user.connectionCode) {
+      user.connectionCode = User.generateUniqueConnectionCode();
+      await User.findByIdAndUpdate(user._id, { $set: { connectionCode: user.connectionCode } });
+    }
+
     res.status(200).json({
       success: true,
       user: {
         id: user._id,
         name: user.name,
         email: user.email,
+        role: user.role || 'girl',
+        age: user.age || null,
+        connectionCode: (user.role || 'girl') === 'girl' ? user.connectionCode : undefined,
+        partnerConnectionId: user.partnerConnectionId || null,
         isOnboardingCompleted: user.isOnboardingCompleted || false,
         questionnaire: user.questionnaire || null,
         moodLogs: moodLogs || [],
@@ -378,6 +481,57 @@ exports.saveQuestionnaire = async (req, res) => {
 };
 
 /**
+ * Update actual period start date (shifts cycle phases accordingly)
+ * POST /api/v1/auth/period-start
+ */
+exports.updatePeriodStartDate = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { lastPeriodDate } = req.body;
+
+    if (!lastPeriodDate || typeof lastPeriodDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(lastPeriodDate.trim())) {
+      return res.status(400).json({
+        success: false,
+        detail: 'Please provide a valid period start date (YYYY-MM-DD).',
+      });
+    }
+
+    const cleanDate = lastPeriodDate.trim();
+
+    const updatedUser = await User.findByIdAndUpdate(
+      userId,
+      {
+        $set: {
+          'questionnaire.lastPeriodDate': cleanDate,
+          'questionnaire.periodUpdatedAt': new Date(),
+        },
+      },
+      { returnDocument: 'after' }
+    );
+
+    if (!updatedUser) {
+      return res.status(404).json({
+        success: false,
+        detail: 'User not found.',
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Period start date updated! Your cycle phases have been shifted.',
+      lastPeriodDate: cleanDate,
+      questionnaire: updatedUser.questionnaire,
+    });
+  } catch (error) {
+    console.error('Update period start date error:', error);
+    res.status(500).json({
+      success: false,
+      detail: error.message || 'Failed to update period start date.',
+    });
+  }
+};
+
+/**
  * Log daily mood
  * POST /api/v1/auth/mood
  */
@@ -415,7 +569,7 @@ exports.saveMoodLog = async (req, res) => {
         note: note || '',
         loggedAt: new Date(),
       },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
     );
 
     // Fetch all current mood logs from MoodLog model
@@ -639,16 +793,22 @@ exports.chatWithDiary = exports.chatWithGemini = async (req, res) => {
     };
     user.diaryMessages.push(userMsg);
 
-    // 2. Generate Groq response
-    const aiReplyText = await generateGroqReply({
-      userMessage: text.trim(),
-      userName,
-      currentMood,
-      previousMood,
-      cycleAnalysis,
-      questionnaire: user.questionnaire || {},
-      chatHistory: user.diaryMessages,
-    });
+    // 2. Generate Dear Diary response & run BaiBond background intelligence concurrently
+    const [aiReplyText] = await Promise.all([
+      generateGroqReply({
+        userMessage: text.trim(),
+        userName,
+        currentMood,
+        previousMood,
+        cycleAnalysis,
+        questionnaire: user.questionnaire || {},
+        chatHistory: user.diaryMessages,
+      }),
+      processDearDiaryForBaiBond(user, text.trim(), user.diaryMessages).catch((err) => {
+        console.warn('BaiBond background insight note:', err.message);
+        return null;
+      }),
+    ]);
 
     // 3. Record AI Message
     const aiMsg = {

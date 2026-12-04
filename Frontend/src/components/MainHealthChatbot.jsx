@@ -391,22 +391,22 @@ How many hours have passed since the intercourse took place? 🌸`;
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 right-6 z-40 group flex items-center gap-3 px-5 py-3.5 rounded-full bg-gradient-to-r from-[#756291] via-[#885A82] to-[#B26E8D] text-white shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 border border-white/20 animate-in fade-in"
+          className="fixed bottom-6 right-6 z-40 group flex items-center gap-3 px-5 py-3.5 rounded-full bg-[#354B3B] hover:bg-[#2a3c2f] text-[#F7F1E6] shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 border border-[#829477]/40 animate-in fade-in"
           title="Open Baikology Health Assistant"
         >
-          <div className="relative flex items-center justify-center w-7 h-7 rounded-full bg-white/20 backdrop-blur-sm">
-            <Sparkles className="w-4 h-4 text-white animate-pulse" />
-            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#82E6A1] ring-2 ring-[#756291]" />
+          <div className="relative flex items-center justify-center w-7 h-7 rounded-full bg-[#F7F1E6]/15 backdrop-blur-sm">
+            <Sparkles className="w-4 h-4 text-[#E6C879] animate-pulse" />
+            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#829477] ring-2 ring-[#354B3B]" />
           </div>
 
           <div className="text-left">
-            <div className="text-xs font-black tracking-wide flex items-center gap-1.5">
+            <div className="text-xs font-bold tracking-wide flex items-center gap-1.5">
               <span>Ask Baikology</span>
-              <span className="text-[10px] bg-white/25 px-1.5 py-0.2 rounded-full font-bold">
+              <span className="text-[10px] bg-[#F7F1E6]/15 text-[#E6C879] px-1.5 py-0.2 rounded-full font-bold">
                 Health Guide
               </span>
             </div>
-            <div className="text-[10px] text-white/85 font-medium">
+            <div className="text-[10px] text-[#C4CBBE] font-medium">
               PCOS • Pregnancy • Abortion • Care
             </div>
           </div>
@@ -420,19 +420,19 @@ How many hours have passed since the intercourse took place? 🌸`;
           style={{ boxShadow: '0 20px 50px rgba(64, 51, 68, 0.22)' }}
         >
           {/* Header */}
-          <div className="relative px-5 py-4 bg-gradient-to-r from-[#756291] via-[#885A82] to-[#A36688] text-white flex items-center justify-between shadow-sm">
+          <div className="relative px-5 py-4 bg-[#354B3B] text-[#F7F1E6] flex items-center justify-between shadow-sm">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center text-lg shadow-inner">
-                🌸
+              <div className="w-10 h-10 rounded-2xl bg-[#F7F1E6]/15 backdrop-blur-md flex items-center justify-center text-lg shadow-inner">
+                🌿
               </div>
               <div>
-                <h3 className="font-extrabold text-sm sm:text-base tracking-wide flex items-center gap-1.5 font-['Nunito',sans-serif]">
+                <h3 className="font-semibold text-sm sm:text-base tracking-wide flex items-center gap-1.5 font-['Fraunces',serif]">
                   <span>Baikology Care</span>
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/25 text-white">
+                  <span className="text-[10px] font-bold font-sans uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#F7F1E6]/15 text-[#E6C879]">
                     Verified
                   </span>
                 </h3>
-                <p className="text-[11px] text-white/80 font-medium">
+                <p className="text-[11px] text-[#C4CBBE] font-medium">
                   Confidential Women's Health & Wellness Guide
                 </p>
               </div>

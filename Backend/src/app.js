@@ -4,6 +4,7 @@ const cors = require("cors");
 const authRoutes = require("./routes/authRoutes");
 const aiRoutes = require("./routes/aiRoutes");
 const healthAssistantRoutes = require("./routes/healthAssistantRoutes");
+const baibondRoutes = require("./routes/baibondRoutes");
 const pregnancyAssistantRoutes = require("./routes/pregnancyAssistantRoutes");
 
 const app = express();
@@ -19,6 +20,7 @@ app.use(express.json());
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/ai", aiRoutes);
 app.use("/api/v1/health-assistant", healthAssistantRoutes);
+app.use("/api/v1/baibond", baibondRoutes);
 app.use("/api/v1/pregnancy-assistant", pregnancyAssistantRoutes);
 // Base endpoint
 app.get("/", (req, res) => {

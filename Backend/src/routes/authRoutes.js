@@ -14,6 +14,7 @@ router.post('/reset-password', authController.resetPassword);
 // Protected user route
 router.get('/me', authMiddleware, authController.getMe);
 router.post('/questionnaire', authMiddleware, authController.saveQuestionnaire);
+router.post('/period-start', authMiddleware, authController.updatePeriodStartDate);
 router.post('/mood', authMiddleware, authController.saveMoodLog);
 router.get('/mood', authMiddleware, authController.getMoodLogs);
 router.get('/diary', authMiddleware, authController.getDiaryMessages);

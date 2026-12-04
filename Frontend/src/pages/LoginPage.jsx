@@ -91,11 +91,13 @@ export default function LoginPage() {
         localStorage.setItem('baikology_user', JSON.stringify(user));
       }
 
-      // Check DB questionnaire status: if user has not completed questionnaire, go to questionnaire first
-      // Let the user choose their health journey
-setTimeout(() => {
-  navigate('/journey');
-}, 700);
+      setTimeout(() => {
+        if (user?.role === 'partner') {
+          navigate('/partner-dashboard');
+        } else {
+          navigate('/journey');
+        }
+      }, 700);
     }
   };
 

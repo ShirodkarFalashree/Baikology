@@ -1,34 +1,50 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Menu, X, Sparkles, Heart } from 'lucide-react';
+import { Menu, X, Moon, Sun, ArrowRight } from 'lucide-react';
+import { useTheme } from '../context/ThemeContext';
 
-export default function Navbar({ onOpenOnboarding }) {
+/**
+ * Minimal botanical emblem representing growth, womanhood, and life stages.
+ */
+export function BaikologyEmblem({ className = 'w-10 h-10' }) {
+  return (
+    <div className={`${className} flex items-center justify-center shrink-0`}>
+      <img
+        src="/baikology_logo_no_bg.png"
+        alt="Baikology logo"
+        className="w-full h-full object-contain"
+      />
+    </div>
+  );
+}
+
+export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
 
+  const isLoggedIn = Boolean(localStorage.getItem('baikology_token'));
+
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
-    };
+    const handleScroll = () => setIsScrolled(window.scrollY > 18);
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   const navLinks = [
-    { label: 'Explore', href: '#features' },
-    { label: 'Your Cycle', href: '#cycle' },
-    { label: 'Mood & Wellness', href: '#mood' },
-    { label: 'Learn', href: '#learn' },
-    { label: 'About', href: '#about' },
+    { label: 'Home', href: '#home' },
+    { label: 'Explore', href: '#explore' },
+    { label: 'About Us', href: '#privacy' },
+    { label: 'FAQs', href: '#faqs' },
   ];
 
   const handleNavClick = (e, href) => {
     e.preventDefault();
     setMobileMenuOpen(false);
-    const element = document.querySelector(href);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
+    const el = document.querySelector(href);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
     } else {
       navigate('/' + href);
     }
@@ -36,137 +52,158 @@ export default function Navbar({ onOpenOnboarding }) {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
+      className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 motion-reduce:transition-none ${
         isScrolled
-          ? 'bg-[#FFFAF5]/90 backdrop-blur-md py-3 shadow-[0_4px_20px_rgba(64,51,68,0.04)] border-b border-[#F9DDE5]/50'
+          ? 'bg-[var(--bg-canvas)]/75 backdrop-blur-md py-3  shadow-xs'
           : 'bg-transparent py-5'
       }`}
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between">
-        {/* Brand Logo */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4">
+        {/* Left: Baikology Logo & Wordmark */}
         <Link
           to="/"
-          className="flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#817583] rounded-full"
+          className="flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#829477] rounded-xl"
           aria-label="Baikology Home"
         >
-          {/* Logo Flower Emblem */}
-          <div className="relative w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#F9DDE5] via-[#E9DFFF] to-[#FFF0B8] flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform duration-200">
-            <svg
-              viewBox="0 0 32 32"
-              className="w-6 h-6 text-[#403344]"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              {/* Soft organic flower petals */}
-              <circle cx="16" cy="10" r="5" fill="#F9DDE5" opacity="0.9" />
-              <circle cx="22" cy="16" r="5" fill="#E9DFFF" opacity="0.9" />
-              <circle cx="16" cy="22" r="5" fill="#FFF0B8" opacity="0.9" />
-              <circle cx="10" cy="16" r="5" fill="#DDF3DE" opacity="0.9" />
-              <circle cx="16" cy="16" r="3.5" fill="#403344" />
-            </svg>
-          </div>
-
+          <BaikologyEmblem className="w-10 h-10 group-hover:scale-105 transition-transform duration-200 motion-reduce:transition-none" />
           <div className="flex flex-col">
-            <span className="text-xl font-bold tracking-tight text-[#403344] font-['Nunito',sans-serif] flex items-center gap-1.5">
+            <span className="text-xl font-semibold tracking-tight text-[var(--text-primary)] font-['Fraunces',serif]">
               Baikology
-              <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#E9DFFF]" />
             </span>
-            <span className="text-[10px] tracking-wider text-[#817583] font-medium hidden sm:inline -mt-0.5">
-              The Science of being 'her'
+            <span className="text-[10px] tracking-wide text-[var(--text-secondary)] font-medium hidden sm:inline -mt-1">
+              The science of being 'her'
             </span>
           </div>
         </Link>
 
-        {/* Desktop Navigation Links */}
-        <nav className="hidden md:flex items-center gap-1.5 bg-white/70 backdrop-blur-sm px-4 py-1.5 rounded-full border border-[#E9DFFF]/60 shadow-[0_2px_12px_rgba(64,51,68,0.03)]">
+        {/* Centre: Minimal Nav Links */}
+        <nav
+          aria-label="Primary Navigation"
+          className="hidden md:flex items-center gap-1 bg-[var(--bg-card)]/90 px-3 py-1.5 rounded-xl border border-[var(--border-chai)]"
+        >
           {navLinks.map((link) => (
             <a
               key={link.label}
               href={link.href}
               onClick={(e) => handleNavClick(e, link.href)}
-              className="px-3.5 py-1.5 text-sm font-medium text-[#403344] hover:text-[#756291] hover:bg-[#FFFAF5] rounded-full transition-colors"
+              className="px-3.5 py-1.5 text-sm font-semibold text-[var(--text-primary)] hover:text-[#C77F62] hover:bg-[var(--bg-canvas)] rounded-lg transition-colors"
             >
               {link.label}
             </a>
           ))}
         </nav>
 
-        {/* Desktop Action Buttons */}
-        <div className="hidden md:flex items-center gap-3">
-          {localStorage.getItem('baikology_token') ? (
+        {/* Right: Theme Toggle + Log In / Get Started */}
+        <div className="hidden md:flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+            title={isDark ? 'Switch to Ghar Cream (Light)' : 'Switch to Forest Night (Dark)'}
+            className="p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-chai)] text-[var(--text-primary)] hover:border-[#829477] transition-colors"
+          >
+            {isDark ? (
+              <Sun className="w-4 h-4 text-[#E6C879]" />
+            ) : (
+              <Moon className="w-4 h-4 text-[#354B3B]" />
+            )}
+          </button>
+
+          {isLoggedIn ? (
             <Link
               to="/dashboard"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-bold text-[#403344] bg-gradient-to-r from-[#F9DDE5] via-[#E9DFFF] to-[#DDF3DE] hover:shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-[#F7F1E6] bg-[#354B3B] hover:bg-[#2a3c2f] transition-colors shadow-xs"
             >
-              <Sparkles className="w-4 h-4 text-[#756291]" />
-              My Dashboard
+              <span>My Dashboard</span>
+              <ArrowRight className="w-4 h-4 text-[#E6C879]" />
             </Link>
           ) : (
             <>
               <Link
                 to="/login"
-                className="text-sm font-semibold text-[#817583] hover:text-[#403344] px-3.5 py-2 rounded-full transition-colors"
+                className="px-4 py-2 rounded-xl text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-card)] border border-transparent hover:border-[var(--border-chai)] transition-colors"
               >
-                Log in
+                Log In
               </Link>
               <Link
                 to="/register"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-bold text-[#403344] bg-gradient-to-r from-[#F9DDE5] via-[#E9DFFF] to-[#DDF3DE] hover:shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-[#F7F1E6] bg-[#354B3B] hover:bg-[#2a3c2f] transition-colors shadow-xs"
               >
-                <Sparkles className="w-4 h-4 text-[#756291]" />
-                Find your flow
+                <span>Get Started</span>
+                <ArrowRight className="w-4 h-4 text-[#E6C879]" />
               </Link>
             </>
           )}
         </div>
 
-        {/* Mobile Hamburger Button */}
-        <div className="flex items-center gap-2 md:hidden">
+        {/* Mobile Controls */}
+        <div className="flex md:hidden items-center gap-2">
           <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2.5 rounded-2xl bg-white border border-[#E9DFFF]/70 text-[#403344] hover:bg-[#FFFAF5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#817583]"
-            aria-expanded={mobileMenuOpen}
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Toggle theme"
+            className="p-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-chai)]"
+          >
+            {isDark ? (
+              <Sun className="w-4 h-4 text-[#E6C879]" />
+            ) : (
+              <Moon className="w-4 h-4 text-[#354B3B]" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-label="Toggle navigation menu"
+            className="p-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-chai)] text-[var(--text-primary)]"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Drawer Menu */}
+      {/* Mobile Dropdown */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-[#FFFAF5]/98 backdrop-blur-xl border-b border-[#E9DFFF] px-6 py-6 shadow-xl animate-in fade-in slide-in-from-top-4 duration-200">
-          <nav className="flex flex-col gap-3">
+        <div className="md:hidden mt-2 mx-4 p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-chai)] shadow-lg space-y-3">
+          <div className="flex flex-col space-y-1">
             {navLinks.map((link) => (
               <a
                 key={link.label}
                 href={link.href}
                 onClick={(e) => handleNavClick(e, link.href)}
-                className="px-4 py-3 text-base font-semibold text-[#403344] hover:bg-[#F9DDE5]/40 rounded-2xl transition-colors flex items-center justify-between"
+                className="px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
               >
                 {link.label}
-                <span className="text-xs text-[#817583]">→</span>
               </a>
             ))}
-
-            <div className="pt-3 border-t border-[#E9DFFF]/60 flex flex-col gap-2.5">
+          </div>
+          <div className="pt-3 border-t border-[var(--border-chai)] flex flex-col gap-2">
+            {isLoggedIn ? (
               <Link
-                to="/login"
+                to="/dashboard"
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-full py-3 text-center text-sm font-semibold text-[#817583] hover:text-[#403344] rounded-2xl bg-white border border-[#E9DFFF]/80"
+                className="w-full py-2.5 rounded-xl bg-[#354B3B] text-[#F7F1E6] text-sm font-bold text-center"
               >
-                Log in
+                My Dashboard
               </Link>
-              <Link
-                to="/register"
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full py-3.5 text-center text-sm font-bold text-[#403344] bg-gradient-to-r from-[#F9DDE5] via-[#E9DFFF] to-[#DDF3DE] rounded-full shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2"
-              >
-                <Sparkles className="w-4 h-4 text-[#756291]" />
-                Find your flow
-              </Link>
-            </div>
-          </nav>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full py-2.5 rounded-xl border border-[var(--border-chai)] text-[var(--text-primary)] text-sm font-semibold text-center"
+                >
+                  Log In
+                </Link>
+                <Link
+                  to="/register"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full py-2.5 rounded-xl bg-[#354B3B] text-[#F7F1E6] text-sm font-bold text-center"
+                >
+                  Get Started
+                </Link>
+              </>
+            )}
+          </div>
         </div>
       )}
     </header>

@@ -7,7 +7,7 @@
 
 const API_BASE_URL = (
   import.meta.env.VITE_API_URL ||
-  'https://baikology-backend.onrender.com'
+  'http://localhost:5000'
 ).replace(/\/+$/, '');
 /**
  * Helper to handle fetch requests with timeout and friendly connection error handling
@@ -95,13 +95,16 @@ export async function loginUser({ email, password, rememberMe = false }) {
 }
 
 /**
- * Register a new user
+ * Register a new user (Girl or Partner)
  */
-export async function registerUser({ name, email, password }) {
+export async function registerUser({ name, email, password, role = 'girl', age = null, girlIdentifier = '' }) {
   return await apiRequest('/api/v1/auth/register', {
     name,
     email,
     password,
+    role,
+    age,
+    girlIdentifier,
   });
 }
 
@@ -136,6 +139,16 @@ export async function getCurrentUser(token) {
  */
 export async function saveQuestionnaire(questionnaireData, token) {
   return await apiRequest('/api/v1/auth/questionnaire', questionnaireData, {
+    method: 'POST',
+    token,
+  });
+}
+
+/**
+ * Update actual period start date to shift cycle phases & persist to backend DB
+ */
+export async function updatePeriodStartDate(lastPeriodDate, token) {
+  return await apiRequest('/api/v1/auth/period-start', { lastPeriodDate }, {
     method: 'POST',
     token,
   });
@@ -306,5 +319,91 @@ export async function clearPregnancyChatMessages(token) {
     null,
     { method: 'DELETE', token }
   );
+}
+
+/* ========== BAIBOND PARTNER & SHARING APIs ========== */
+
+export async function getGirlBaiBondStatus(token) {
+  return await apiRequest('/api/v1/baibond/status', null, {
+    method: 'GET',
+    token,
+  });
+}
+
+export async function sendPartnerRequest(identifier, token) {
+  return await apiRequest('/api/v1/baibond/request', { identifier }, {
+    method: 'POST',
+    token,
+  });
+}
+
+export async function acceptPartnerRequest(connectionId, token) {
+  return await apiRequest(`/api/v1/baibond/accept/${connectionId}`, {}, {
+    method: 'POST',
+    token,
+  });
+}
+
+export async function rejectPartnerRequest(connectionId, token) {
+  return await apiRequest(`/api/v1/baibond/reject/${connectionId}`, {}, {
+    method: 'POST',
+    token,
+  });
+}
+
+export async function disconnectBaiBond(token) {
+  return await apiRequest('/api/v1/baibond/disconnect', {}, {
+    method: 'POST',
+    token,
+  });
+}
+
+export async function updateBaiBondPermissions(permissions, token) {
+  return await apiRequest('/api/v1/baibond/permissions', permissions, {
+    method: 'PUT',
+    token,
+  });
+}
+
+export async function getPartnerDashboardData(token) {
+  return await apiRequest('/api/v1/baibond/partner-dashboard', null, {
+    method: 'GET',
+    token,
+  });
+}
+
+export async function getBaiBondNotifications(token) {
+  return await apiRequest('/api/v1/baibond/notifications', null, {
+    method: 'GET',
+    token,
+  });
+}
+
+export async function markBaiBondNotificationRead(notificationId, token) {
+  return await apiRequest(`/api/v1/baibond/notifications/${notificationId}/read`, {}, {
+    method: 'PATCH',
+    token,
+  });
+}
+
+export async function markAllBaiBondNotificationsRead(token) {
+  return await apiRequest('/api/v1/baibond/notifications/read-all', {}, {
+    method: 'PATCH',
+    token,
+  });
+}
+
+export async function getBaiBondInsights(token) {
+  return await apiRequest('/api/v1/baibond/insights', null, {
+    method: 'GET',
+    token,
+  });
+}
+
+export async function revokeBaiBondInsight(insightId, token) {
+  return await apiRequest(`/api/v1/baibond/insights/${insightId}/revoke`, {}, {
+    method: 'POST',
+    token,
+  });
 }
 

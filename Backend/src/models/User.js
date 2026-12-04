@@ -27,6 +27,30 @@ const userSchema = new mongoose.Schema(
       minlength: [8, 'Password must be at least 8 characters'],
       select: false, // Don't return password by default in queries
     },
+    role: {
+      type: String,
+      enum: ['girl', 'partner'],
+      default: 'girl',
+      index: true,
+    },
+    age: {
+      type: Number,
+      min: [13, 'Age must be at least 13'],
+      max: [120, 'Please enter a valid age'],
+      default: null,
+    },
+    connectionCode: {
+      type: String,
+      unique: true,
+      sparse: true,
+      uppercase: true,
+      trim: true,
+    },
+    partnerConnectionId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'PartnerConnection',
+      default: null,
+    },
     resetPasswordToken: {
       type: String,
       select: false,
@@ -112,8 +136,22 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-// Hash password before saving if modified
+// Generate unique BaiBond connection code for girl accounts
+userSchema.statics.generateUniqueConnectionCode = function () {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = 'BAI-';
+  for (let i = 0; i < 6; i++) {
+    code += chars.charAt(crypto.randomInt(0, chars.length));
+  }
+  return code;
+};
+
+// Hash password and ensure girl accounts have a connection code
 userSchema.pre('save', async function () {
+  if ((this.role === 'girl' || !this.role) && !this.connectionCode) {
+    this.connectionCode = this.constructor.generateUniqueConnectionCode();
+  }
+
   if (!this.isModified('password')) return;
 
   const salt = await bcrypt.genSalt(12);

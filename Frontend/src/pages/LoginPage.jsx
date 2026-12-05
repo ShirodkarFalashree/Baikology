@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AuthLayout from '../components/auth/AuthLayout';
-import AuthIllustration from '../components/auth/AuthIllustration';
 import FormField from '../components/auth/FormField';
 import PasswordField from '../components/auth/PasswordField';
-import { loginUser } from '../api/auth';
+import { loginUser, getPregnancyProfile } from '../api/auth';
 import { ArrowRight, Loader2, Sparkles, AlertCircle, Info } from 'lucide-react';
 
 export default function LoginPage() {
@@ -81,22 +80,43 @@ export default function LoginPage() {
     } else {
       // Successful login from backend
       const user = result.data?.user;
+      const token = result.data?.token;
       setServerNotice({
         type: 'success',
         title: `Welcome back, ${user?.name || 'lovely'}! 💗`,
         message: 'You are now signed into your private, gentle space.',
       });
-      if (result.data?.token) {
-        localStorage.setItem('baikology_token', result.data.token);
+      if (token) {
+        localStorage.setItem('baikology_token', token);
         localStorage.setItem('baikology_user', JSON.stringify(user));
       }
 
-      setTimeout(() => {
-        if (user?.role === 'partner') {
-          navigate('/partner-dashboard');
-        } else {
-          navigate('/journey');
+      let targetRoute = '/journey';
+      if (user?.role === 'partner') {
+        targetRoute = '/partner-dashboard';
+      } else {
+        const lastJourney = localStorage.getItem('baikology_last_journey');
+        if (lastJourney === 'pregnancy' && token) {
+          const pregRes = await getPregnancyProfile(token);
+          const pregProfile = pregRes.data?.data ?? pregRes.data;
+          if (pregRes.success && pregProfile?.isCompleted) {
+            targetRoute = '/pregnancy-dashboard';
+          } else if (user?.isOnboardingCompleted) {
+            targetRoute = '/dashboard';
+          }
+        } else if (user?.isOnboardingCompleted) {
+          targetRoute = '/dashboard';
+        } else if (token) {
+          const pregRes = await getPregnancyProfile(token);
+          const pregProfile = pregRes.data?.data ?? pregRes.data;
+          if (pregRes.success && pregProfile?.isCompleted) {
+            targetRoute = '/pregnancy-dashboard';
+          }
         }
+      }
+
+      setTimeout(() => {
+        navigate(targetRoute);
       }, 700);
     }
   };
@@ -106,44 +126,57 @@ export default function LoginPage() {
       leftEyebrow="YOUR LITTLE CORNER OF CARE 🌷"
       leftHeadline="Hey, lovely. You're home."
       leftSupportingText="Your cycle, your feelings, your questions — let's pick up right where you left off."
-      leftIllustration={<AuthIllustration mode="login" />}
+      leftIllustration={
+        <div className="w-full journeyoverflow-hidden shadow-xs">
+          <img
+            src="/joyful_duo.png"
+            alt="Women across different stages of life supported by Baikology"
+            className="w-full h-auto block object-contain"
+          />
+        </div>
+      }
+      // leftTagline="The Science of being 'her'."
       reassuranceText="Your personal health journey deserves privacy."
     >
       <div>
         {/* Card Header */}
         <div className="text-center sm:text-left mb-6">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F9DDE5]/70 text-[11px] font-bold text-[#8C2C4E] uppercase tracking-wider mb-2">
-            <Sparkles className="w-3 h-3 text-[#C95B7E]" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#829477]/15 border border-[#829477]/30 text-[11px] font-bold font-['Plus_Jakarta_Sans',sans-serif] text-[var(--text-primary)] uppercase tracking-wider mb-3">
+            <Sparkles className="w-3 h-3 text-[#829477]" />
             Member Sign In
           </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#403344] font-['Nunito',sans-serif] tracking-tight">
+          <h2 className="text-2xl sm:text-[28px] font-semibold text-[var(--text-primary)] font-['Fraunces',serif] tracking-tight leading-tight">
             Welcome back 💗
           </h2>
-          <p className="text-xs sm:text-sm text-[#817583] mt-1">
-            Let's make a little space for you.
+          <p className="text-xs sm:text-sm text-[var(--text-secondary)] font-['Nunito_Sans',sans-serif] mt-1.5">
+            Let&apos;s make a little space for you.
           </p>
         </div>
 
         {/* Server Notice Banner */}
         {serverNotice && (
           <div
-            className={`p-4 rounded-2xl mb-5 text-xs border leading-relaxed animate-in fade-in duration-200 ${
+            className={`p-4 rounded-[16px] mb-5 text-xs border leading-relaxed animate-in fade-in duration-200 font-['Nunito_Sans',sans-serif] ${
               serverNotice.type === 'info'
-                ? 'bg-[#E9DFFF]/40 border-[#CFBFF2] text-[#403344]'
+                ? 'bg-[#B9A8C9]/15 border-[#B9A8C9]/45 text-[var(--text-primary)]'
                 : serverNotice.type === 'error'
-                ? 'bg-[#FDF4F6] border-[#F2C4D4] text-[#8C2C4E]'
-                : 'bg-[#DDF3DE]/50 border-[#BDDFBF] text-[#2C6336]'
+                ? 'bg-[#C77F62]/15 border-[#C77F62]/45 text-[var(--text-primary)]'
+                : 'bg-[#829477]/15 border-[#829477]/45 text-[var(--text-primary)]'
             }`}
           >
             <div className="flex items-start gap-2.5">
               {serverNotice.type === 'info' ? (
-                <Info className="w-4 h-4 text-[#756291] flex-shrink-0 mt-0.5" />
+                <Info className="w-4 h-4 text-[#B9A8C9] flex-shrink-0 mt-0.5" />
               ) : (
-                <AlertCircle className="w-4 h-4 text-[#C95B7E] flex-shrink-0 mt-0.5" />
+                <AlertCircle
+                  className={`w-4 h-4 flex-shrink-0 mt-0.5 ${
+                    serverNotice.type === 'error' ? 'text-[#C77F62]' : 'text-[#829477]'
+                  }`}
+                />
               )}
               <div>
-                <p className="font-bold mb-0.5">{serverNotice.title}</p>
-                <p>{serverNotice.message}</p>
+                <p className="font-bold font-['Plus_Jakarta_Sans',sans-serif] mb-0.5">{serverNotice.title}</p>
+                <p className="text-[var(--text-secondary)]">{serverNotice.message}</p>
               </div>
             </div>
           </div>
@@ -177,22 +210,22 @@ export default function LoginPage() {
           />
 
           {/* Remember Me & Forgot Password Row */}
-          <div className="flex items-center justify-between text-xs pt-1">
-            <label className="flex items-center gap-2 cursor-pointer select-none text-[#817583] hover:text-[#403344]">
+          <div className="flex items-center justify-between text-xs pt-1 font-['Nunito_Sans',sans-serif]">
+            <label className="flex items-center gap-2 cursor-pointer select-none text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
               <input
                 type="checkbox"
                 name="rememberMe"
                 checked={formData.rememberMe}
                 onChange={handleChange}
                 disabled={isSubmitting}
-                className="w-4 h-4 rounded-md border-[#E9DFFF] text-[#756291] focus:ring-[#E9DFFF] focus:ring-offset-0 cursor-pointer accent-[#756291]"
+                className="w-4 h-4 rounded border-[var(--border-chai)] text-[#354B3B] focus:ring-[#829477]/30 focus:ring-offset-0 cursor-pointer accent-[#354B3B]"
               />
               <span className="font-medium">Remember me</span>
             </label>
 
             <Link
               to="/forgot-password"
-              className="font-bold text-[#756291] hover:text-[#403344] hover:underline underline-offset-2 transition-colors"
+              className="font-bold font-['Plus_Jakarta_Sans',sans-serif] text-[var(--text-primary)] hover:text-[#354B3B] dark:hover:text-[#E6C879] hover:underline underline-offset-2 transition-colors"
             >
               Forgot password?
             </Link>
@@ -203,17 +236,17 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-3.5 px-6 rounded-full text-sm font-bold text-[#403344] bg-gradient-to-r from-[#F9DDE5] via-[#E9DFFF] to-[#DDF3DE] hover:shadow-md hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center gap-2 shadow-[0_6px_20px_rgba(233,223,255,0.6)]"
+              className="w-full py-3.5 px-6 rounded-[16px] text-sm font-semibold font-['Plus_Jakarta_Sans',sans-serif] text-[#F7F1E6] bg-[#354B3B] hover:bg-[#2a3c2f] hover:shadow-md active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center gap-2 shadow-sm cursor-pointer"
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin text-[#756291]" />
+                  <Loader2 className="w-4 h-4 animate-spin text-[#E6C879]" />
                   <span>Checking your space...</span>
                 </>
               ) : (
                 <>
                   <span>Log in</span>
-                  <ArrowRight className="w-4 h-4 text-[#756291]" />
+                  <ArrowRight className="w-4 h-4 text-[#E6C879]" />
                 </>
               )}
             </button>
@@ -221,11 +254,11 @@ export default function LoginPage() {
         </form>
 
         {/* Footer Navigation Link */}
-        <div className="text-center mt-6 pt-5 border-t border-[#E9DFFF]/70 text-xs sm:text-sm text-[#817583]">
+        <div className="text-center mt-6 pt-5 border-t border-[var(--border-chai)]/70 text-xs sm:text-sm text-[var(--text-secondary)] font-['Nunito_Sans',sans-serif]">
           <span>New to Baikology? </span>
           <Link
             to="/register"
-            className="font-bold text-[#403344] hover:text-[#756291] hover:underline underline-offset-4 transition-colors"
+            className="font-bold font-['Plus_Jakarta_Sans',sans-serif] text-[var(--text-primary)] hover:text-[#354B3B] dark:hover:text-[#E6C879] hover:underline underline-offset-4 transition-colors"
           >
             Create your little space 🌸
           </Link>

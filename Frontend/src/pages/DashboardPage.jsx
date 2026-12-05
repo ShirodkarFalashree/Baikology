@@ -40,6 +40,7 @@ import {
   markAllBaiBondNotificationsRead,
 } from '../api/auth';
 import { notifyUnseenWebNotifications } from '../utils/webNotifications';
+import { getLifeStageImage } from '../utils/lifeStageImage';
 import {
   analyzeCycle,
   generateMonthCalendar,
@@ -59,6 +60,33 @@ function formatLocalDate(d = new Date()) {
   const m = String(dateObj.getMonth() + 1).padStart(2, '0');
   const day = String(dateObj.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
+}
+
+function getCurrentWeekDays(moodLogs = [], todayMood = null) {
+  const now = new Date();
+  const todayStr = formatLocalDate(now);
+  const dayOfWeek = now.getDay(); // 0 (Sun) - 6 (Sat)
+  const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
+  const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  return labels.map((label, idx) => {
+    const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + idx);
+    const dateKey = formatLocalDate(d);
+    const matchedLog = Array.isArray(moodLogs)
+      ? moodLogs.find((m) => m.date === dateKey)
+      : null;
+    const isToday = dateKey === todayStr;
+    return {
+      label,
+      dayNumber: d.getDate(),
+      dateKey,
+      isToday,
+      emoji: matchedLog?.emoji || (isToday ? todayMood?.emoji : null),
+      moodLabel: matchedLog?.label || (isToday ? todayMood?.label : null),
+      color: matchedLog?.color || (isToday ? todayMood?.color : null),
+    };
+  });
 }
 
 export default function DashboardPage({ initialTab = 'home' }) {
@@ -452,6 +480,7 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
 
   const userName = user?.name || user?.questionnaire?.preferredName || 'lovely';
   const preferredName = userName;
+  const lifeStageImage = getLifeStageImage({ age: user?.age });
   const startedMenstruating = q.startedMenstruating || 'Yes';
   const ageFirstPeriod = q.ageFirstPeriod || 'Not specified';
   const lastPeriodDate = q.lastPeriodDate || '';
@@ -504,9 +533,11 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
         <div className="space-y-6">
           {/* Baikology Botanical Logo */}
           <Link to="/" className="flex items-center gap-3 px-1">
-            <div className="w-10 h-10 rounded-2xl bg-[#F7F1E6]/12 border border-[#F7F1E6]/20 flex items-center justify-center shadow-xs">
-              <span className="text-lg">🌿</span>
-            </div>
+            <img
+              src="/baikology_logo.png"
+              alt="Baikology logo"
+              className="w-10 h-10 object-contain shrink-0 rounded-lg "
+            />
             <div>
               <span className="font-semibold text-xl tracking-tight text-[#F7F1E6] font-['Fraunces',serif] block">
                 Baikology
@@ -610,9 +641,16 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
 
         {/* Warm Encouragement + User Card at bottom of sidebar */}
         <div className="pt-6 border-t border-[#F7F1E6]/15 space-y-3">
-          <div className="p-3 rounded-2xl bg-[#F7F1E6]/10 border border-[#F7F1E6]/15 text-xs">
-            <p className="font-bold text-[#F7F1E6]">You&apos;re doing great, {userName}! ♡</p>
-            <p className="text-[11px] text-[#C4CBBE] mt-0.5 truncate">{user?.email}</p>
+          <div className="p-3 rounded-2xl bg-[#F7F1E6]/10 border border-[#F7F1E6]/15 text-xs flex items-center gap-3">
+            <img
+              src={lifeStageImage.src}
+              alt={lifeStageImage.alt}
+              className="w-11 h-11 rounded-xl object-cover bg-[#F7F1E6]/15 shrink-0"
+            />
+            <div className="min-w-0">
+              <p className="font-bold text-[#F7F1E6]">You&apos;re doing great, {userName}! ♡</p>
+              <p className="text-[11px] text-[#C4CBBE] mt-0.5 truncate">{user?.email}</p>
+            </div>
           </div>
           <button
             onClick={handleLogout}
@@ -691,319 +729,309 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
           </div>
         </div>
 
-        {/* ================= TAB: HOME (Dashboard Screen 07) ================= */}
-        {activeTab === 'home' && (
+        {/* ================= TAB: HOME ================= */}
+        {activeTab === 'home' && (() => {
+          const weekDays = getCurrentWeekDays(moodLogs, todayMood);
+          return (
           <div className="space-y-6 animate-in fade-in duration-200">
-            {/* Dynamic Cycle Day & Biological Phase Hero Card (Deep Tulsi) */}
-            <div
-              className={`rounded-[32px] p-6 sm:p-8 shadow-sm relative overflow-hidden flex flex-col justify-between border ${
-                isDark
-                  ? 'bg-gradient-to-br from-[#2B3A30] via-[#223027] to-[#18231D] border-[#455448] text-[#F7F1E6]'
-                  : 'bg-gradient-to-br from-[#354B3B] via-[#2C4032] to-[#233428] border-[#2A3C2F] text-[#F7F1E6]'
-              }`}
-            >
-              <div className="relative z-10 max-w-2xl space-y-2.5">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F7F1E6]/12 border border-[#F7F1E6]/20 text-[11px] font-bold uppercase tracking-wider text-[#E6C879]">
-                  <span>Your Body Today</span>
-                  <span>•</span>
-                  <span className="text-[#F7F1E6]">Day {cycleAnalysis.cycleDay}</span>
+            {/* 1. Top Hero Row: Circular Life-Stage Portrait + Greeting & Phase Callout + Encouraging Quote */}
+            <div className="rounded-[28px] bg-[var(--bg-card)]/70 border border-[var(--border-chai)] p-6 sm:p-8 relative overflow-hidden">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                {/* Left: Organic Abstract Age-Based Portrait with Phase Pill */}
+                <div className="lg:col-span-4 flex justify-center">
+                  <div className="relative w-56 h-56 sm:w-64 sm:h-64 lg:w-72 lg:h-72 flex items-center justify-center">
+                    {/* Soft organic abstract backdrop */}
+                    <div
+                      className="absolute inset-4 bg-gradient-to-br from-[#B9A8C9]/30 via-[#C77F62]/18 to-[#829477]/22 pointer-events-none"
+                      style={{ borderRadius: '62% 38% 54% 46% / 44% 58% 42% 56%' }}
+                      aria-hidden="true"
+                    />
+                    <svg
+                      className="absolute -left-2 bottom-6 w-24 h-24 text-[#829477]/45 pointer-events-none"
+                      viewBox="0 0 100 100"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M20 82C26 52 46 32 76 22C68 50 48 72 20 82Z"
+                        fill="currentColor"
+                      />
+                    </svg>
+                    <img
+                      src={lifeStageImage.src}
+                      alt={lifeStageImage.alt}
+                      className="relative z-10 w-full h-full object-contain drop-shadow-[0_12px_22px_rgba(0,0,0,0.14)]"
+                    />
+                    <div className="absolute bottom-2 right-2 z-20 px-3 py-1 rounded-full bg-[var(--bg-card)]/95 border border-[var(--border-chai)] shadow-xs flex items-center gap-1.5 text-[11px] font-bold text-[var(--text-primary)]">
+                      <span className="w-2 h-2 rounded-full bg-[#B9A8C9]" />
+                      <span className="truncate max-w-[130px]">{cycleAnalysis.phaseName}</span>
+                    </div>
+                  </div>
                 </div>
-                <h2 className="text-2xl sm:text-3xl font-semibold text-[#F7F1E6] font-['Fraunces',serif]">
-                  {cycleAnalysis.phaseName}
-                </h2>
-                <p className="text-xs sm:text-sm text-[#C4CBBE] leading-relaxed">
-                  {cycleAnalysis.phaseDescription}
-                </p>
-              </div>
 
-              <div className="relative z-10 pt-5 flex flex-wrap items-center gap-3">
-                <button
-                  onClick={() => handleTabChange('cycle')}
-                  className="px-5 py-2.5 rounded-full bg-[#F7F1E6] hover:bg-[#EFE6D5] text-[#493C35] text-xs font-bold transition-all shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <span>Explore your cycle</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-                <span className="text-[11px] text-[#F7F1E6] font-semibold bg-[#F7F1E6]/10 px-3.5 py-1.5 rounded-full border border-[#F7F1E6]/15">
-                  Next period: {cycleAnalysis.nextPeriodDateFormatted} (~{cycleAnalysis.daysUntilNextPeriod} days)
-                </span>
-                <span className="text-[11px] text-[#E6C879] font-semibold bg-[#F7F1E6]/10 px-3.5 py-1.5 rounded-full border border-[#F7F1E6]/15">
-                  Cycle length: {cycleAnalysis.cycleLength} days
-                </span>
-              </div>
+                {/* Center: Greeting, Phase Badge & Warm Phase Callout Card */}
+                <div className="lg:col-span-5 space-y-3 text-center lg:text-left">
+                  <div>
+                    <h2 className="text-2xl sm:text-3xl font-semibold text-[var(--text-primary)] font-['Fraunces',serif] tracking-tight">
+                      {timeGreeting}, {userName}! ☀️
+                    </h2>
+                    <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#B9A8C9]/20 border border-[#B9A8C9]/35 text-xs font-semibold text-[var(--text-primary)]">
+                      <span>✨ You&apos;re in your</span>
+                      <span className="font-bold">{cycleAnalysis.phaseName}</span>
+                      <span>· Day {cycleAnalysis.cycleDay}</span>
+                    </div>
+                  </div>
 
-              {/* Decorative serene botanical illustration */}
-              <div className="absolute right-6 bottom-3 text-7xl select-none opacity-85 hidden sm:block pointer-events-none">
-                🌿
+                  <div className="rounded-[22px] bg-[#C77F62]/10 border border-[#C77F62]/25 p-5 text-left space-y-3">
+                    <div>
+                      <h3 className="text-base font-bold text-[var(--text-primary)] font-['Fraunces',serif]">
+                        You&apos;re in your {cycleAnalysis.phaseName}!
+                      </h3>
+                      <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed mt-1">
+                        {cycleAnalysis.phaseDescription}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <button
+                        onClick={() => handleTabChange('cycle')}
+                        className="px-4 py-2 rounded-full bg-[#354B3B] hover:bg-[#2a3c2f] text-[#F7F1E6] text-xs font-semibold transition-all shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <span>Explore Tips</span>
+                        <ArrowRight className="w-3.5 h-3.5 text-[#E6C879]" />
+                      </button>
+                      <span className="text-[11px] text-[var(--text-secondary)] font-semibold bg-[var(--bg-card)]/80 px-3 py-1.5 rounded-full border border-[var(--border-chai)]">
+                        Next period: {cycleAnalysis.nextPeriodDateFormatted} (~{cycleAnalysis.daysUntilNextPeriod}d)
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right: Warm Quote + Botanical Accent */}
+                <div className="lg:col-span-3 hidden lg:flex flex-col items-end justify-center text-right pr-2 space-y-2">
+                  <p className="font-['Fraunces',serif] italic text-xl leading-relaxed text-[var(--text-secondary)]">
+                    Soft heart.
+                    <br />
+                    Strong mind.
+                    <br />
+                    Healthy you. ♡
+                  </p>
+                  <span className="text-xs font-semibold text-[#829477] tracking-wide">
+                    🌿 {lifeStageImage.label}
+                  </span>
+                </div>
               </div>
             </div>
 
-            {/* ================= MOOD BOARD & AI CHATBOT (DEAR DIARY) SIDE-BY-SIDE ================= */}
+            {/* 2. Middle Row: Your Mood Today + Mood Calendar */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-              {/* Left: The Mood Board (lg:col-span-5) */}
-              <div className="lg:col-span-5 bg-[var(--bg-card)] rounded-[32px] p-6 border border-[var(--border-chai)] shadow-xs flex flex-col justify-between space-y-4">
+              {/* Left: Your Mood Today (lg:col-span-6) */}
+              <div className="lg:col-span-6 bg-[var(--bg-card)] rounded-[26px] p-6 border border-[var(--border-chai)] shadow-xs flex flex-col justify-between space-y-4">
                 <div>
-                  <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-[#817583] uppercase tracking-wider">
-                        Today's Mood Board
-                      </span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#DDF3DE] text-[#2C6336] border border-[#DDF3DE]">
-                        Live
+                      <span className="text-lg select-none">{todayMood.emoji}</span>
+                      <span className="text-sm font-bold text-[var(--text-primary)]">
+                        Your Mood Today
                       </span>
                     </div>
                     <button
                       onClick={() => setIsMoodPickerOpen(true)}
-                      className="text-xs font-bold text-[#756291] hover:underline flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-bold text-[#354B3B] dark:text-[#E6C879] hover:underline flex items-center gap-1 cursor-pointer"
                     >
                       <Edit3 className="w-3 h-3" />
                       Change
                     </button>
                   </div>
 
-                  {/* Active Mood Tile */}
-                  <div
-                    className="p-4 sm:p-5 rounded-2xl flex items-center gap-4 border transition-all shadow-2xs"
-                    style={{ backgroundColor: todayMood.color, borderColor: todayMood.textColor + '33' }}
-                  >
-                    <span className="text-4xl select-none">{todayMood.emoji}</span>
-                    <div className="flex-1">
-                      <div className="flex items-center justify-between">
-                        <h3 className="font-extrabold text-lg" style={{ color: todayMood.textColor }}>
-                          {todayMood.label}
-                        </h3>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white/70" style={{ color: todayMood.textColor }}>
-                          Current
-                        </span>
-                      </div>
-                      <p className="text-xs mt-0.5 opacity-90" style={{ color: todayMood.textColor }}>
+                  {/* Active Mood Highlight */}
+                  <div className="flex items-center justify-between gap-4 py-3">
+                    <div>
+                      <h3 className="text-3xl font-semibold text-[var(--text-primary)] font-['Fraunces',serif]">
+                        {todayMood.label}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1">
                         {todayMood.desc}
                       </p>
                     </div>
-                  </div>
-
-                  {/* Mood Shift Banner (Notices when user changes mood e.g. Happy -> Sad or Sad -> Happy) */}
-                  {previousMood && previousMood.label !== todayMood.label && (
-                    <div className="mt-3 p-3 rounded-2xl bg-gradient-to-r from-[#FFF8EE] to-[#FDF5F7] border border-[#F9DDE5] text-xs space-y-1 animate-in fade-in">
-                      <div className="text-[10px] font-bold uppercase text-[#756291] flex items-center gap-1">
-                        <span>✨ Mood shift recorded today:</span>
-                      </div>
-                      <div className="font-semibold text-[#403344] flex items-center gap-2">
-                        <span>{previousMood.emoji} {previousMood.label}</span>
-                        <span className="text-[#817583]">&rarr;</span>
-                        <span className="font-bold text-[#756291]">{todayMood.emoji} {todayMood.label}</span>
-                      </div>
-                      <p className="text-[11px] text-[#817583]">
-                        Your AI Dear Diary companion beside you noticed this change 💜
-                      </p>
-                    </div>
-                  )}
-
-                  {/* 1-Tap Quick Mood Selector */}
-                  <div className="mt-4 space-y-2">
-                    <span className="text-[11px] font-bold text-[#817583] uppercase tracking-wider block">
-                      Quick Check-in (Tap to update)
-                    </span>
-                    <div className="grid grid-cols-5 gap-1.5">
-                      {moodOptions.map((opt) => (
-                        <button
-                          key={opt.label}
-                          onClick={() => handleSaveMood(opt)}
-                          title={`${opt.label}: ${opt.desc}`}
-                          className={`p-2 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all border cursor-pointer ${
-                            todayMood?.label === opt.label
-                              ? 'ring-2 ring-[#756291] shadow-xs scale-105 font-bold'
-                              : 'hover:scale-105 opacity-80 hover:opacity-100'
-                          }`}
-                          style={{
-                            backgroundColor: opt.color,
-                            borderColor: opt.textColor + '40',
-                            color: opt.textColor,
-                          }}
-                        >
-                          <span className="text-xl">{opt.emoji}</span>
-                          <span className="text-[10px] truncate max-w-full">{opt.label}</span>
-                        </button>
-                      ))}
+                    <div
+                      className="w-20 h-20 rounded-full flex items-center justify-center text-4xl shrink-0 border"
+                      style={{
+                        backgroundColor: todayMood.color,
+                        borderColor: todayMood.textColor + '33',
+                      }}
+                    >
+                      {todayMood.emoji}
                     </div>
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-[#F9DDE5]/40 text-xs text-[#817583] flex items-center justify-between">
-                  <span>Synced with AI Diary & Calendar</span>
-                  <span className="text-[11px] bg-[#DDF3DE] text-[#2C6336] font-semibold px-2.5 py-0.5 rounded-md border border-[#DDF3DE]">
+                <div className="pt-3 border-t border-[var(--border-chai)]/60 text-xs text-[var(--text-secondary)] flex items-center justify-between">
+                  <span>Synced with Dear Diary &amp; Mood Check-in</span>
+                  <button
+                    onClick={() => handleTabChange('mood')}
+                    className="text-xs font-bold text-[#354B3B] dark:text-[#E6C879] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <span>Open Mood Check-in</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Right: Mood Calendar 7-Day Week Strip (lg:col-span-6) */}
+              <div className="lg:col-span-6 bg-[var(--bg-card)] rounded-[26px] p-6 border border-[var(--border-chai)] shadow-xs flex flex-col justify-between space-y-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Calendar className="w-4 h-4 text-[#829477]" />
+                    <span className="text-sm font-bold text-[var(--text-primary)]">
+                      Mood Calendar
+                    </span>
+                  </div>
+                  <button
+                    onClick={() => handleTabChange('mood')}
+                    className="text-xs font-bold text-[var(--text-primary)] hover:text-[#354B3B] dark:hover:text-[#E6C879] flex items-center gap-1 cursor-pointer"
+                  >
+                    <span>View All</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-7 gap-2 text-center py-2">
+                  {weekDays.map((day) => (
+                    <div
+                      key={day.dateKey}
+                      className="flex flex-col items-center gap-2.5"
+                    >
+                      <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                        {day.label}
+                      </span>
+                      <div
+                        className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
+                          day.isToday
+                            ? 'bg-[#354B3B] text-[#F7F1E6] shadow-xs'
+                            : 'text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {day.dayNumber}
+                      </div>
+                      <div
+                        title={day.moodLabel ? `${day.label}: ${day.moodLabel}` : 'No mood logged'}
+                        className="w-8 h-8 rounded-full flex items-center justify-center text-base border border-[var(--border-chai)]/60"
+                        style={{
+                          backgroundColor: day.color || 'transparent',
+                        }}
+                      >
+                        {day.emoji || <span className="w-1.5 h-1.5 rounded-full bg-[var(--border-chai)]" />}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="pt-3 border-t border-[var(--border-chai)]/60 text-xs text-[var(--text-secondary)] flex items-center justify-between">
+                  <span>This week&apos;s emotional rhythm</span>
+                  <span className="text-[11px] bg-[#829477]/15 text-[var(--text-primary)] font-semibold px-2.5 py-0.5 rounded-md border border-[#829477]/30">
                     🔒 Saved to database
                   </span>
                 </div>
               </div>
+            </div>
 
-              {/* Right: AI Dear Diary Chatbot (lg:col-span-7) */}
-              <div className="lg:col-span-7">
-                <DearDiaryChatbot
-                  userName={userName}
-                  todayMood={todayMood}
-                  previousMood={previousMood}
-                  cycleAnalysis={cycleAnalysis}
-                  onOpenMoodPicker={() => setIsMoodPickerOpen(true)}
-                />
+            {/* 3. Bottom Row: Explore Baikology (3 Cards) + Your Well-Being Matters Card */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+              <div className="lg:col-span-8 space-y-4">
+                <div className="flex items-center gap-4">
+                  <h3 className="text-xl sm:text-2xl font-semibold text-[var(--text-primary)] font-['Fraunces',serif] shrink-0">
+                    Explore Baikology
+                  </h3>
+                  <div className="h-px bg-[var(--border-chai)] flex-1" />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <button
+                    onClick={() => handleTabChange('cycle')}
+                    className="text-left bg-[var(--bg-card)] rounded-[22px] p-5 border border-[var(--border-chai)] hover:border-[#C77F62] transition-all group cursor-pointer flex flex-col justify-between gap-4"
+                  >
+                    <div className="space-y-3">
+                      <div className="w-11 h-11 rounded-2xl bg-[#C77F62]/15 border border-[#C77F62]/30 flex items-center justify-center">
+                        <Droplet className="w-5 h-5 text-[#C77F62]" />
+                      </div>
+                      <div>
+                        <h4 className="font-bold text-base text-[var(--text-primary)]">BaiBody</h4>
+                        <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
+                          Cycle tracking &amp; physical wellness
+                        </p>
+                      </div>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text-primary)] group-hover:text-[#C77F62]">
+                      <span>Explore</span>
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    </span>
+                  </button>
+
+                  <button
+                    onClick={() => handleTabChange('mood')}
+                    className="text-left bg-[var(--bg-card)] rounded-[22px] p-5 border border-[var(--border-chai)] hover:border-[#B9A8C9] transition-all group cursor-pointer flex flex-col justify-between gap-4"
+                  >
+                    <div className="space-y-3">
+                      <div className="w-11 h-11 rounded-2xl bg-[#B9A8C9]/20 border border-[#B9A8C9]/40 flex items-center justify-center">
+                        <Heart className="w-5 h-5 text-[#B9A8C9]" />
+                      </div>
+                      <div>
+                        <h4 className="font-bold text-base text-[var(--text-primary)]">BaiMind</h4>
+                        <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
+                          Mood tracking &amp; emotional wellness
+                        </p>
+                      </div>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text-primary)] group-hover:text-[#829477]">
+                      <span>Explore</span>
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    </span>
+                  </button>
+
+                  <button
+                    onClick={() => handleTabChange('mood')}
+                    className="text-left bg-[var(--bg-card)] rounded-[22px] p-5 border border-[var(--border-chai)] hover:border-[#829477] transition-all group cursor-pointer flex flex-col justify-between gap-4"
+                  >
+                    <div className="space-y-3">
+                      <div className="w-11 h-11 rounded-2xl bg-[#E6C879]/20 border border-[#E6C879]/40 flex items-center justify-center">
+                        <BookOpen className="w-5 h-5 text-[#C77F62]" />
+                      </div>
+                      <div>
+                        <h4 className="font-bold text-base text-[var(--text-primary)]">Dear Diary</h4>
+                        <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
+                          A private space to express yourself
+                        </p>
+                      </div>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text-primary)] group-hover:text-[#829477]">
+                      <span>Explore</span>
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Right: Deep Tulsi Well-Being Card */}
+              <div className="lg:col-span-4 rounded-[24px] p-6 bg-[#354B3B] text-[#F7F1E6] border border-[#2A3C2F] flex flex-col justify-between gap-5 relative overflow-hidden">
+                <div className="space-y-2 relative z-10">
+                  <h3 className="text-2xl font-semibold font-['Fraunces',serif] leading-snug">
+                    Your well-being
+                    <br />
+                    matters.
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#C4CBBE]">
+                    Take a deep breath. You&apos;ve got this. ♡
+                  </p>
+                </div>
+                <button
+                  onClick={() => handleTabChange('learn')}
+                  className="relative z-10 self-start px-4 py-2.5 rounded-full bg-[#F7F1E6] hover:bg-[#EFE6D5] text-[#493C35] text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <span>Explore Resources</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
-            
-{/* ================= AI MOOD INSIGHTS (Jamun Lavender Accent) ================= */}
-<div className="bg-[var(--bg-card)] rounded-[32px] p-6 sm:p-8 border border-[#B9A8C9]/60 shadow-xs space-y-5 relative overflow-hidden">
-  <div className="absolute inset-0 bg-gradient-to-br from-[#B9A8C9]/18 via-transparent to-[#E6C879]/10 pointer-events-none" />
-
-  <div className="flex items-center justify-between flex-wrap gap-2">
-    <div>
-      <div className="flex items-center gap-2">
-        <Sparkles className="w-5 h-5 text-[#756291]" />
-        <h3 className="text-xl font-extrabold text-[#403344] font-['Nunito',sans-serif]">
-          Your Mood Insights
-        </h3>
-      </div>
-      <p className="text-xs text-[#817583] mt-1">
-        Patterns from your recent mood check-ins and reflections.
-      </p>
-    </div>
-
-    <span className="text-[10px] font-bold px-3 py-1 rounded-full bg-[#E9DFFF] text-[#756291]">
-      AI ANALYSIS · 7 DAYS
-    </span>
-  </div>
-
-  {insightsLoading && (
-    <div className="py-8 text-center text-sm text-[#817583]">
-      <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2" />
-      Analyzing your recent check-ins...
-    </div>
-  )}
-
-  {!insightsLoading && insightsError && (
-    <div className="p-4 rounded-2xl bg-[#FFF8EE] text-sm text-[#817583]">
-      {insightsError}
-    </div>
-  )}
-
-  {!insightsLoading && moodInsights && (
-    <>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-
-        <div className="p-4 rounded-2xl bg-[#F5EFFF]">
-          <p className="text-[10px] font-bold text-[#817583] uppercase">
-            Most frequent mood
-          </p>
-          <p className="text-lg font-extrabold text-[#403344] mt-1">
-            {moodInsights.mostFrequentMood || 'Not available'}
-          </p>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-[#FDF5F7]">
-          <p className="text-[10px] font-bold text-[#817583] uppercase">
-            Check-ins analyzed
-          </p>
-          <p className="text-2xl font-extrabold text-[#403344] mt-1">
-            {moodInsights.recordsAnalyzed}
-          </p>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-[#FFFAF5] col-span-2 sm:col-span-1">
-          <p className="text-[10px] font-bold text-[#817583] uppercase">
-            Reflections analyzed
-          </p>
-          <p className="text-2xl font-extrabold text-[#403344] mt-1">
-            {moodInsights.writtenReflectionsAnalyzed}
-          </p>
-        </div>
-
-      </div>
-
-      {/* Mood distribution */}
-      <div className="space-y-3">
-        <h4 className="text-sm font-bold text-[#403344]">
-          Mood distribution
-        </h4>
-
-        {Object.keys(moodInsights.moodDistribution || {}).length === 0 ? (
-          <p className="text-xs text-[#817583]">
-            No mood check-ins recorded in the last 7 days.
-          </p>
-        ) : (
-          Object.entries(moodInsights.moodDistribution).map(([mood, count]) => {
-            const maxCount = Math.max(
-              ...Object.values(moodInsights.moodDistribution),
-              1
-            );
-
-            return (
-              <div key={mood} className="space-y-1.5">
-                <div className="flex justify-between text-xs">
-                  <span className="font-semibold text-[#403344]">
-                    {mood}
-                  </span>
-                  <span className="text-[#817583]">{count}</span>
-                </div>
-
-                <div className="h-2.5 rounded-full bg-[#F3E8FF] overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-[#9B85BD] transition-all"
-                    style={{
-                      width: `${(count / maxCount) * 100}%`
-                    }}
-                  />
-                </div>
-              </div>
-            );
-          })
-        )}
-      </div>
-
-      {/* Sentiment analysis */}
-      <div className="p-4 rounded-2xl bg-gradient-to-r from-[#FFF8EE] to-[#FDF5F7] border border-[#F9DDE5] space-y-2">
-        <h4 className="text-sm font-bold text-[#403344]">
-          Reflection sentiment
-        </h4>
-
-        <p className="text-xs text-[#817583] leading-relaxed">
-          {moodInsights.sentimentSummary}
-        </p>
-
-        {moodInsights.averageTextSentiment !== null && (
-          <p className="text-[11px] text-[#756291] font-semibold">
-            Average text sentiment: {moodInsights.averageTextSentiment}
-          </p>
-        )}
-      </div>
-
-      {/* Recurring themes */}
-      <div className="space-y-3">
-        <h4 className="text-sm font-bold text-[#403344]">
-          Recurring themes in your reflections
-        </h4>
-
-        {moodInsights.themeAnalysis?.recurringThemes?.length > 0 ? (
-          <div className="flex flex-wrap gap-2">
-            {moodInsights.themeAnalysis.recurringThemes.map((item) => (
-              <span
-                key={item.theme}
-                className="px-3 py-2 rounded-full bg-[#F5EFFF] border border-[#E9DFFF] text-xs font-semibold text-[#756291]"
-              >
-                {item.theme.replaceAll('_', ' ')} · {item.mentions}
-              </span>
-            ))}
-          </div>
-        ) : (
-          <p className="text-xs text-[#817583]">
-            Not enough recurring themes identified yet. Keep adding reflections.
-          </p>
-        )}
-      </div>
-
-      <p className="text-[10px] text-[#817583] border-t border-[#E9DFFF] pt-3 leading-relaxed">
-        {moodInsights.message}
-      </p>
-    </>
-  )}
-</div>
 
             {/* 4 Quick Stat Tiles */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -1056,432 +1084,42 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
               </div>
             </div>
 
-            {/* ================= DASHBOARD MAIN CALENDAR: MOOD TRACKING & CYCLE MILESTONES ================= */}
-            <div className="bg-white rounded-[32px] p-6 sm:p-8 border border-[#E9DFFF] shadow-xs space-y-6">
-              {/* Header with Month Navigation and Log Mood Button */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E9DFFF] pb-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-xl sm:text-2xl font-extrabold text-[#403344] font-['Nunito',sans-serif]">
-                      Dashboard Calendar 🌸
-                    </h3>
-                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#E9DFFF] text-[#756291]">
-                      Mood & Cycle
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#817583] mt-0.5">
-                    Track everyday moods and important period dates together in your calendar. Saved to your database profile.
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2 flex-wrap">
-                  {/* Month Navigation */}
-                  <div className="flex items-center gap-1.5 bg-[#FFFAF5] px-3 py-1.5 rounded-full border border-[#E9DFFF]">
-                    <button
-                      onClick={handlePrevMonth}
-                      className="p-1 rounded-full hover:bg-[#E9DFFF] text-[#403344] transition-colors"
-                      title="Previous month"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <span className="text-xs font-bold text-[#403344] min-w-[105px] text-center">
-                      {formattedMonthName}
-                    </span>
-                    <button
-                      onClick={handleNextMonth}
-                      className="p-1 rounded-full hover:bg-[#E9DFFF] text-[#403344] transition-colors"
-                      title="Next month"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  <button
-                    onClick={() => {
-                      setCalendarViewDate(new Date());
-                      setSelectedCalendarCell(null);
-                    }}
-                    className="px-3 py-1.5 rounded-full bg-[#E9DFFF] hover:bg-[#d8c7fd] text-[#756291] text-xs font-bold transition-colors"
-                  >
-                    Today
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      setQuickLogCell({
-                        dateKey: formatLocalDate(new Date()),
-                        dayNum: new Date().getDate(),
-                      });
-                      setIsMoodPickerOpen(true);
-                    }}
-                    className="px-3.5 py-1.5 rounded-full bg-[#756291] hover:bg-[#5e4b78] text-white text-xs font-bold transition-colors shadow-xs flex items-center gap-1.5"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Check in mood</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* 1-Tap Quick Mood Check-in Bar */}
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-[#FFF8EE] via-[#FDF5F7] to-[#F5EFFF] border border-[#E9DFFF] flex flex-col md:flex-row items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-white border border-[#E9DFFF] flex items-center justify-center text-xl shadow-xs shrink-0">
-                    {todayMood?.emoji || '😌'}
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-[#403344] flex items-center gap-1.5">
-                      <span>Quick Mood Check-in</span>
-                      <span className="text-[10px] text-[#756291] bg-white px-2 py-0.5 rounded-md border border-[#E9DFFF]">
-                        Today: {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                      </span>
-                    </div>
-                    <div className="text-[11px] text-[#817583]">
-                      Tap an emotion below to log it into your database and calendar:
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 flex-wrap justify-center">
-                  {moodOptions.map((opt) => (
-                    <button
-                      key={opt.label}
-                      onClick={() => handleSaveMood(opt)}
-                      title={`${opt.label}: ${opt.desc}`}
-                      className={`px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all border ${
-                        todayMood?.label === opt.label
-                          ? 'ring-2 ring-[#756291] shadow-xs scale-105'
-                          : 'hover:scale-105'
-                      }`}
-                      style={{
-                        backgroundColor: opt.color,
-                        borderColor: opt.textColor + '40',
-                        color: opt.textColor,
-                      }}
-                    >
-                      <span>{opt.emoji}</span>
-                      <span>{opt.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* 7-Column Calendar Grid with Mood & Cycle Highlights */}
-              <div className="space-y-2">
-                <div className="grid grid-cols-7 gap-1 text-center">
-                  {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
-                    <div key={day} className="text-xs font-bold text-[#817583] py-1 uppercase tracking-wider text-[11px]">
-                      {day}
-                    </div>
-                  ))}
-                </div>
-
-                <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
-                  {monthCalendarCells.map((cell, idx) => {
-                    if (cell.isPadding) {
-                      return <div key={`pad-dash-${idx}`} className="h-16 sm:h-20 rounded-2xl opacity-0" />;
-                    }
-
-                    let cellBg = 'bg-[#FFFAF5] hover:bg-white text-[#403344] border border-[#E9DFFF]/70';
-                    let phaseTag = '';
-                    let phaseTagColor = '';
-
-                    if (cell.phaseType === 'menstrual') {
-                      cellBg = 'bg-[#F9DDE5]/90 hover:bg-[#F9DDE5] text-[#9F1239] border-[#F9DDE5] font-bold';
-                      phaseTag = 'Period Bleed';
-                      phaseTagColor = 'bg-[#F9DDE5] text-[#9F1239] border border-[#9F1239]/20';
-                    } else if (cell.phaseType === 'follicular') {
-                      cellBg = 'bg-[#DDF3DE]/80 hover:bg-[#DDF3DE] text-[#2C6336] border-[#DDF3DE] font-medium';
-                      phaseTag = 'Follicular';
-                      phaseTagColor = 'bg-[#DDF3DE] text-[#2C6336] border border-[#2C6336]/20';
-                    } else if (cell.phaseType === 'ovulation-peak') {
-                      cellBg = 'bg-[#FFF0B8] hover:bg-[#ffe88a] text-[#826500] border-[#756291] font-extrabold shadow-xs';
-                      phaseTag = 'Ovulation Peak';
-                      phaseTagColor = 'bg-[#FFF0B8] text-[#826500] border border-[#826500]/30';
-                    } else if (cell.phaseType === 'ovulation-window') {
-                      cellBg = 'bg-[#FFF8D6]/80 hover:bg-[#FFF0B8] text-[#826500] border-[#FFF0B8]';
-                      phaseTag = 'Fertile Window';
-                      phaseTagColor = 'bg-[#FFF8D6] text-[#826500] border border-[#826500]/20';
-                    } else if (cell.phaseType === 'luteal') {
-                      cellBg = 'bg-[#F3E8FF]/80 hover:bg-[#F3E8FF] text-[#6B21A8] border-[#F3E8FF]';
-                      phaseTag = 'Luteal Phase';
-                      phaseTagColor = 'bg-[#F3E8FF] text-[#6B21A8] border border-[#6B21A8]/20';
-                    }
-
-                    return (
-                      <div
-                        key={`dash-cell-${cell.dayNum}`}
-                        onClick={() => {
-                          setQuickLogCell(cell);
-                          setIsMoodPickerOpen(true);
-                        }}
-                        className={`h-16 sm:h-20 rounded-2xl p-1.5 flex flex-col justify-between transition-all cursor-pointer group hover:shadow-md ${cellBg} ${
-                          cell.isToday ? 'ring-2 ring-[#756291] shadow-xs' : ''
-                        }`}
-                      >
-                        <div className="flex items-center justify-between w-full">
-                          <span className={`text-xs sm:text-sm ${cell.isToday ? 'font-extrabold underline' : 'font-semibold'}`}>
-                            {cell.dayNum}
-                          </span>
-                          {cell.isToday && (
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#756291]" title="Today" />
-                          )}
-                        </div>
-
-                        {/* Middle: Mood Check-in Display */}
-                        <div className="flex items-center justify-center my-auto w-full">
-                          {cell.mood ? (
-                            <div
-                              className="flex items-center justify-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full shadow-xs border transition-transform hover:scale-105 max-w-full"
-                              style={{
-                                backgroundColor: cell.mood.color || '#FFFFFF',
-                                borderColor: (cell.mood.textColor || '#756291') + '40',
-                              }}
-                              title={`Checked in: ${cell.mood.label}${cell.mood.note ? ' - ' + cell.mood.note : ''}`}
-                            >
-                              <span className="text-base sm:text-lg leading-none">{cell.mood.emoji}</span>
-                              <span
-                                className="text-[9px] sm:text-[10px] font-extrabold truncate max-w-[50px] sm:max-w-[65px]"
-                                style={{ color: cell.mood.textColor || '#403344' }}
-                              >
-                                {cell.mood.label}
-                              </span>
-                            </div>
-                          ) : (
-                            <span className="text-[10px] text-[#817583]/40 group-hover:text-[#756291] group-hover:scale-110 transition-all font-semibold opacity-0 group-hover:opacity-100">
-                              + Mood
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Bottom: Period Phase Label */}
-                        <div className="w-full text-center">
-                          {phaseTag ? (
-                            <span className={`text-[8px] sm:text-[9px] font-bold px-1 py-0.2 rounded-sm block truncate ${phaseTagColor}`}>
-                              {phaseTag}
-                            </span>
-                          ) : (
-                            <span className="text-[9px] text-transparent select-none">-</span>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Legend Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#E9DFFF] text-xs text-[#817583]">
-                <div className="flex flex-wrap items-center gap-3">
-                  <div className="flex items-center gap-1.5">
-                    <div className="w-3 h-3 rounded-full bg-[#F9DDE5] border border-[#9F1239]/30" />
-                    <span>Period bleed</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <div className="w-3 h-3 rounded-full bg-[#FFF0B8] border border-[#826500]/30" />
-                    <span>Ovulation / Fertile</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <div className="w-3 h-3 rounded-full bg-[#F3E8FF] border border-[#6B21A8]/30" />
-                    <span>Luteal</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <div className="w-3 h-3 rounded-full bg-[#DDF3DE] border border-[#2C6336]/30" />
-                    <span>Follicular</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <div className="w-3 h-3 rounded-full border-2 border-[#756291]" />
-                    <span>Today</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 text-[#756291] font-semibold text-[11px] bg-[#FFFAF5] px-3 py-1 rounded-full border border-[#E9DFFF]">
-                  <span>💡 Tap any date to track or update your mood in DB</span>
-                </div>
-              </div>
-            </div>
-
-            {/* "For You Today" Curated Section */}
-            <div className="bg-white rounded-[32px] p-6 sm:p-8 border border-[#E9DFFF] shadow-xs space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-lg sm:text-xl font-extrabold text-[#403344] font-['Nunito',sans-serif]">
-                    For you today 🌸
-                  </h3>
-                  <p className="text-xs text-[#817583]">
-                    Personalized insights based on your selected interests.
-                  </p>
-                </div>
-
-                {/* Sub-tabs */}
-                <div className="flex items-center gap-1.5 bg-[#FFFAF5] p-1 rounded-full border border-[#E9DFFF]">
-                  {['insights', 'learn', 'selfcare'].map((cat) => (
-                    <button
-                      key={cat}
-                      onClick={() => setForYouCategory(cat)}
-                      className={`px-3.5 py-1 rounded-full text-xs font-bold capitalize transition-all ${
-                        forYouCategory === cat
-                          ? 'bg-white text-[#403344] shadow-xs'
-                          : 'text-[#817583] hover:text-[#403344]'
-                      }`}
-                    >
-                      {cat === 'selfcare' ? 'Self-care' : cat}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Dynamic Content based on forYouCategory */}
-              {forYouCategory === 'insights' && (
-                <div className="p-5 rounded-2xl bg-gradient-to-r from-[#FFF8EE] to-[#FDF5F7] border border-[#F9DDE5] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                  <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-[#F9DDE5] flex items-center justify-center text-2xl shrink-0">
-                      🫀
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-[#E9DFFF] text-[#756291]">
-                          Cycle Science
-                        </span>
-                        <span className="text-xs text-[#817583]">4 min read</span>
-                      </div>
-                      <h4 className="font-extrabold text-base text-[#403344]">
-                        Ovulatory Window: what's happening in your body?
-                      </h4>
-                      <p className="text-xs text-[#817583] mt-0.5 max-w-xl">
-                        Hormones aren't unpredictable chaos — they follow a rhythmic biological conversation between brain and ovaries. Here is what's behind the scenes.
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => handleTabChange('learn')}
-                    className="px-4 py-2 rounded-full bg-[#756291] hover:bg-[#5e4b78] text-white text-xs font-bold whitespace-nowrap shrink-0 transition-colors"
-                  >
-                    Read now &rarr;
-                  </button>
-                </div>
-              )}
-
-              {forYouCategory === 'learn' && (
-                <div className="space-y-3">
-                  {tunedTopics.length > 0 && (
-                    <div className="flex items-center justify-between text-xs font-semibold text-[#756291] bg-[#FAF5FF] p-2.5 rounded-xl border border-[#E9DFFF]">
-                      <span className="flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>Tuned to your questions: <strong>{tunedTopics.join(', ')}</strong></span>
-                      </span>
-                      <button
-                        onClick={() => handleTabChange('learn')}
-                        className="text-[11px] font-bold text-[#756291] hover:underline"
-                      >
-                        View all &rarr;
-                      </button>
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    {getTunedArticles(tunedTopics).slice(0, 4).map((art) => (
-                      <div
-                        key={art.id}
-                        onClick={() => setActiveArticleModal(art)}
-                        className="p-4 rounded-2xl bg-[#FFFAF5] border border-[#E9DFFF] hover:border-[#756291] shadow-xs cursor-pointer transition-all hover:bg-white group flex flex-col justify-between"
-                      >
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${art.badgeColor}`}>
-                              {art.categoryLabel}
-                            </span>
-                            <span className="text-[10px] text-[#817583] font-medium">{art.readTime}</span>
-                          </div>
-                          <h5 className="font-bold text-sm text-[#403344] group-hover:text-[#756291] transition-colors line-clamp-2">
-                            {art.title}
-                          </h5>
-                          <p className="text-xs text-[#817583] line-clamp-2 leading-relaxed">
-                            {art.summary}
-                          </p>
-                        </div>
-                        <div className="text-xs font-bold text-[#756291] pt-3 flex items-center gap-1">
-                          <span>Read guide</span>
-                          <span className="group-hover:translate-x-1 transition-transform">&rarr;</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {forYouCategory === 'selfcare' && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {cycleAnalysis.symptomsAdvice.map((item, idx) => (
-                    <div key={idx} className="p-4 rounded-2xl bg-[#FFFAF5] border border-[#E9DFFF] space-y-1">
-                      <div className="text-xl mb-1">{item.icon}</div>
-                      <div className="text-xs font-bold text-[#403344]">{item.title}</div>
-                      <div className="text-[11px] text-[#817583] leading-relaxed">{item.text}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Profile Questionnaire Summary Banner */}
-            <div className="bg-[#FFFAF5] rounded-2xl p-4 sm:p-5 border border-[#E9DFFF] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div className="space-y-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#756291] bg-[#E9DFFF] px-2.5 py-0.5 rounded-full">
-                  Your Cycle Profile
-                </span>
-                <p className="text-xs sm:text-sm font-semibold text-[#403344]">
-                  Cycle rhythm: {cycleRegularity} • Flow: {flowIntensity} • {goalsBaikologyHelp.length > 0 ? `${goalsBaikologyHelp.length} goals selected` : 'Cycle awareness active'}
-                </p>
-              </div>
-              <button
-                onClick={() => handleTabChange('settings')}
-                className="text-xs font-bold text-[#756291] hover:underline flex items-center gap-1.5 shrink-0 bg-white border border-[#E9DFFF] px-3.5 py-1.5 rounded-full"
-              >
-                <span>View questionnaire details</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
           </div>
-        )}
-
-        {/* ================= TAB: BAIBOND PARTNER SETTINGS ================= */}
-        {activeTab === 'baibond' && (
-          <BaiBondSettingsPanel
-            onPendingCountChange={(cnt) => setBaibondUnreadCount(cnt)}
-          />
-        )}
+          );
+        })()}
 
         {/* ================= TAB: MY CYCLE (Screen 08) ================= */}
         {activeTab === 'cycle' && (
           <div className="space-y-6 animate-in fade-in duration-200">
             {/* Main Calendar Card */}
-            <div className="bg-white rounded-[32px] p-6 sm:p-8 border border-[#E9DFFF] shadow-xs space-y-6">
+            <div className="bg-[var(--bg-card)] rounded-[28px] p-6 sm:p-8 border border-[var(--border-chai)] soft-shadow-lg space-y-6">
               {/* Header with Month Navigation and Log Period */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E9DFFF] pb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border-chai)]/70 pb-5">
                 <div>
-                  <h3 className="text-xl sm:text-2xl font-extrabold text-[#403344] font-['Nunito',sans-serif]">
-                    My Cycle Calendar 🌸
+                  <h3 className="text-2xl sm:text-[28px] font-semibold text-[var(--text-primary)] font-['Fraunces',serif] tracking-tight">
+                    My Cycle Calendar
                   </h3>
-                  <p className="text-xs text-[#817583]">
-                    Visual tracking mapped to your body's biological rhythms.
+                  <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-0.5">
+                    Visual tracking mapped to your body&apos;s biological rhythms.
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+                <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
                   {/* Month Navigation */}
-                  <div className="flex items-center gap-1.5 bg-[#FFFAF5] px-3 py-1.5 rounded-full border border-[#E9DFFF]">
+                  <div className="flex items-center gap-1.5 bg-[var(--bg-canvas)] px-3 py-1.5 rounded-full border border-[var(--border-chai)]">
                     <button
                       onClick={handlePrevMonth}
-                      className="p-1 rounded-full hover:bg-[#E9DFFF] text-[#403344] transition-colors"
+                      className="p-1 rounded-full hover:bg-[var(--border-chai)]/30 text-[var(--text-primary)] transition-colors cursor-pointer"
                       title="Previous month"
                     >
                       <ChevronLeft className="w-4 h-4" />
                     </button>
-                    <span className="text-xs font-bold text-[#403344] min-w-[110px] text-center">
+                    <span className="text-xs font-bold text-[var(--text-primary)] min-w-[110px] text-center font-['Plus_Jakarta_Sans',sans-serif]">
                       {formattedMonthName}
                     </span>
                     <button
                       onClick={handleNextMonth}
-                      className="p-1 rounded-full hover:bg-[#E9DFFF] text-[#403344] transition-colors"
+                      className="p-1 rounded-full hover:bg-[var(--border-chai)]/30 text-[var(--text-primary)] transition-colors cursor-pointer"
                       title="Next month"
                     >
                       <ChevronRight className="w-4 h-4" />
@@ -1493,17 +1131,17 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
                       setCalendarViewDate(new Date());
                       setSelectedCalendarCell(null);
                     }}
-                    className="px-3.5 py-1.5 rounded-full bg-[#E9DFFF] hover:bg-[#d8c7fd] text-[#756291] text-xs font-bold transition-colors"
+                    className="px-3.5 py-2 rounded-full bg-[var(--bg-canvas)] hover:border-[#829477] text-[var(--text-primary)] border border-[var(--border-chai)] text-xs font-bold font-['Plus_Jakarta_Sans',sans-serif] transition-colors cursor-pointer"
                   >
                     Today
                   </button>
 
                   <button
                     onClick={() => handleOpenPeriodModal()}
-                    className="px-3.5 py-1.5 rounded-full bg-[#F9DDE5] hover:bg-[#f4c6d3] text-[#9F1239] text-xs font-bold transition-colors shadow-xs flex items-center gap-1.5 border border-[#9F1239]/20"
+                    className="px-4 py-2 rounded-full bg-[#354B3B] hover:bg-[#2a3c2f] text-[#F7F1E6] text-xs font-bold font-['Plus_Jakarta_Sans',sans-serif] transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer"
                     title="Update your actual period start date to shift cycle predictions"
                   >
-                    <Droplets className="w-3.5 h-3.5" />
+                    <Droplets className="w-3.5 h-3.5 text-[#E6C879]" />
                     <span>Log Period Start</span>
                   </button>
                 </div>
@@ -1516,7 +1154,7 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
                   {/* Days of week header */}
                   <div className="grid grid-cols-7 gap-1 text-center">
                     {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
-                      <div key={day} className="text-xs font-bold text-[#817583] py-1 uppercase tracking-wider text-[11px]">
+                      <div key={day} className="font-bold text-[var(--text-secondary)] py-1 uppercase tracking-wider text-[11px] font-['Plus_Jakarta_Sans',sans-serif]">
                         {day}
                       </div>
                     ))}
@@ -1532,30 +1170,30 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
                       const isSelected = selectedCalendarCell?.dayNum === cell.dayNum &&
                         selectedCalendarCell?.date?.getMonth() === cell.date?.getMonth();
 
-                      let cellBg = 'bg-[#FFFAF5] hover:bg-white text-[#403344] border border-transparent';
+                      let cellBg = 'bg-[var(--bg-canvas)] hover:border-[#829477] text-[var(--text-primary)] border border-[var(--border-chai)]/40';
                       let label = '';
                       let labelColor = '';
 
                       if (cell.phaseType === 'menstrual') {
-                        cellBg = 'bg-[#F9DDE5]/80 hover:bg-[#F9DDE5] text-[#9F1239] border-[#F9DDE5] font-bold';
+                        cellBg = 'bg-[#C77F62]/25 hover:bg-[#C77F62]/35 text-[var(--text-primary)] border border-[#C77F62]/45 font-bold';
                         label = 'Period';
-                        labelColor = 'text-[#9F1239]';
+                        labelColor = 'text-[var(--text-primary)] font-semibold';
                       } else if (cell.phaseType === 'follicular') {
-                        cellBg = 'bg-[#DDF3DE]/70 hover:bg-[#DDF3DE] text-[#2C6336] border-[#DDF3DE] font-medium';
+                        cellBg = 'bg-[#829477]/25 hover:bg-[#829477]/35 text-[var(--text-primary)] border border-[#829477]/45 font-semibold';
                         label = 'Follicular';
-                        labelColor = 'text-[#2C6336]';
+                        labelColor = 'text-[var(--text-primary)] font-semibold';
                       } else if (cell.phaseType === 'ovulation-peak') {
-                        cellBg = 'bg-[#FFF0B8] hover:bg-[#ffe88a] text-[#826500] border-[#756291] font-extrabold shadow-xs';
+                        cellBg = 'bg-[#E6C879]/45 hover:bg-[#E6C879]/55 text-[var(--text-primary)] border border-[#D4A838] font-extrabold shadow-xs';
                         label = 'Ovulation';
-                        labelColor = 'text-[#826500] font-bold';
+                        labelColor = 'text-[var(--text-primary)] font-bold';
                       } else if (cell.phaseType === 'ovulation-window') {
-                        cellBg = 'bg-[#FFF8D6]/80 hover:bg-[#FFF0B8] text-[#826500] border-[#FFF0B8]';
+                        cellBg = 'bg-[#E6C879]/25 hover:bg-[#E6C879]/35 text-[var(--text-primary)] border border-[#E6C879]/55 font-semibold';
                         label = 'Fertile';
-                        labelColor = 'text-[#826500]';
+                        labelColor = 'text-[var(--text-primary)] font-semibold';
                       } else if (cell.phaseType === 'luteal') {
-                        cellBg = 'bg-[#F3E8FF]/70 hover:bg-[#F3E8FF] text-[#6B21A8] border-[#F3E8FF]';
+                        cellBg = 'bg-[#B9A8C9]/30 hover:bg-[#B9A8C9]/40 text-[var(--text-primary)] border border-[#B9A8C9]/55 font-semibold';
                         label = 'Luteal';
-                        labelColor = 'text-[#6B21A8]';
+                        labelColor = 'text-[var(--text-primary)] font-semibold';
                       }
 
                       return (
@@ -1563,15 +1201,15 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
                           key={`day-${cell.dayNum}`}
                           onClick={() => setSelectedCalendarCell(cell)}
                           className={`h-12 sm:h-16 rounded-2xl p-1 sm:p-1.5 flex flex-col items-center justify-between transition-all cursor-pointer select-none ${cellBg} ${
-                            cell.isToday ? 'ring-2 ring-[#756291] shadow-xs' : ''
-                          } ${isSelected ? 'ring-2 ring-[#403344] scale-[1.03]' : ''}`}
+                            cell.isToday ? 'ring-2 ring-[#354B3B] shadow-xs' : ''
+                          } ${isSelected ? 'ring-2 ring-[#C77F62] scale-[1.03]' : ''}`}
                         >
                           <div className="flex items-center justify-between w-full px-1">
-                            <span className={`text-xs sm:text-sm ${cell.isToday ? 'font-extrabold underline' : 'font-semibold'}`}>
+                            <span className={`text-xs sm:text-sm ${cell.isToday ? 'font-extrabold underline' : 'font-bold'}`}>
                               {cell.dayNum}
                             </span>
                             {cell.isToday && (
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#756291]" title="Today" />
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#354B3B]" title="Today" />
                             )}
                           </div>
 
@@ -1586,39 +1224,39 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
                   </div>
 
                   {/* Legend */}
-                  <div className="flex flex-wrap items-center justify-center gap-4 pt-4 border-t border-[#E9DFFF] text-xs text-[#817583]">
+                  <div className="flex flex-wrap items-center justify-center gap-4 pt-4 border-t border-[var(--border-chai)]/70 text-xs text-[var(--text-secondary)]">
                     <div className="flex items-center gap-1.5">
-                      <div className="w-3 h-3 rounded-full bg-[#F9DDE5]" />
+                      <div className="w-3 h-3 rounded-full bg-[#C77F62]/70" />
                       <span>Period</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <div className="w-3 h-3 rounded-full bg-[#DDF3DE]" />
+                      <div className="w-3 h-3 rounded-full bg-[#829477]/70" />
                       <span>Follicular</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <div className="w-3 h-3 rounded-full bg-[#FFF0B8]" />
+                      <div className="w-3 h-3 rounded-full bg-[#E6C879]" />
                       <span>Ovulation window</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <div className="w-3 h-3 rounded-full bg-[#F3E8FF]" />
+                      <div className="w-3 h-3 rounded-full bg-[#B9A8C9]" />
                       <span>Luteal</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <div className="w-3 h-3 rounded-full border-2 border-[#756291]" />
+                      <div className="w-3 h-3 rounded-full border-2 border-[#354B3B] dark:border-[#E6C879]" />
                       <span>Today</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Right: Dynamic Day Details / Milestone Inspection Card */}
-                <div className="lg:col-span-5 bg-gradient-to-br from-[#FFFAF5] via-[#FFF9F6] to-[#F8F4FD] rounded-[28px] p-5 sm:p-6 border border-[#E9DFFF] space-y-4">
+                <div className="lg:col-span-5 bg-[var(--bg-canvas)] rounded-[24px] p-5 sm:p-6 border border-[var(--border-chai)] space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#756291] bg-white px-3 py-1 rounded-full border border-[#E9DFFF]">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)] bg-[#829477]/15 px-3 py-1 rounded-full border border-[#829477]/30 font-['Plus_Jakarta_Sans',sans-serif]">
                       {selectedCalendarCell
                         ? `Selected: Day ${selectedCalendarCell.cycleDay || '—'}`
                         : `Current: Day ${cycleAnalysis.cycleDay}`}
                     </span>
-                    <span className="text-xs text-[#817583] font-medium">
+                    <span className="text-xs text-[var(--text-secondary)] font-medium">
                       {selectedCalendarCell
                         ? selectedCalendarCell.date?.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
                         : 'Today'}
@@ -1627,7 +1265,7 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
 
                   {/* Phase Title & Details */}
                   <div className="space-y-1.5">
-                    <h4 className="text-xl font-extrabold text-[#403344] font-['Nunito',sans-serif]">
+                    <h4 className="text-2xl font-semibold text-[var(--text-primary)] font-['Fraunces',serif]">
                       {selectedCalendarCell?.phaseType === 'menstrual'
                         ? 'Menstrual Phase'
                         : selectedCalendarCell?.phaseType === 'follicular'
@@ -1638,7 +1276,7 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
                         ? 'Luteal Phase'
                         : cycleAnalysis.phaseName}
                     </h4>
-                    <p className="text-xs text-[#817583] leading-relaxed">
+                    <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
                       {selectedCalendarCell?.phaseType === 'menstrual'
                         ? 'Baseline estrogen and progesterone. The body gently sheds its lining, directing vitality toward rest and restoration.'
                         : selectedCalendarCell?.phaseType === 'follicular'
@@ -1652,71 +1290,71 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
                   </div>
 
                   {/* You Might Feel Chips */}
-                  <div className="space-y-1.5 pt-2 border-t border-[#E9DFFF]/70">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#403344]">
+                  <div className="space-y-2 pt-3 border-t border-[var(--border-chai)]/70">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)] font-['Plus_Jakarta_Sans',sans-serif]">
                       You might feel
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {cycleAnalysis.phase === 'menstrual' ? (
                         <>
-                          <span className="px-2.5 py-1 rounded-full bg-[#F9DDE5] text-[#9F1239] text-xs font-medium">Quiet energy</span>
-                          <span className="px-2.5 py-1 rounded-full bg-[#F9DDE5] text-[#9F1239] text-xs font-medium">Reflective</span>
-                          <span className="px-2.5 py-1 rounded-full bg-[#F9DDE5] text-[#9F1239] text-xs font-medium">Restful</span>
+                          <span className="px-3 py-1 rounded-full bg-[#C77F62]/25 border border-[#C77F62]/45 text-[var(--text-primary)] text-xs font-semibold">Quiet energy</span>
+                          <span className="px-3 py-1 rounded-full bg-[#C77F62]/25 border border-[#C77F62]/45 text-[var(--text-primary)] text-xs font-semibold">Reflective</span>
+                          <span className="px-3 py-1 rounded-full bg-[#C77F62]/25 border border-[#C77F62]/45 text-[var(--text-primary)] text-xs font-semibold">Restful</span>
                         </>
                       ) : cycleAnalysis.phase === 'follicular' ? (
                         <>
-                          <span className="px-2.5 py-1 rounded-full bg-[#DDF3DE] text-[#2C6336] text-xs font-medium">Clear thinking</span>
-                          <span className="px-2.5 py-1 rounded-full bg-[#DDF3DE] text-[#2C6336] text-xs font-medium">Rising stamina</span>
-                          <span className="px-2.5 py-1 rounded-full bg-[#DDF3DE] text-[#2C6336] text-xs font-medium">Optimistic</span>
+                          <span className="px-3 py-1 rounded-full bg-[#829477]/25 border border-[#829477]/45 text-[var(--text-primary)] text-xs font-semibold">Clear thinking</span>
+                          <span className="px-3 py-1 rounded-full bg-[#829477]/25 border border-[#829477]/45 text-[var(--text-primary)] text-xs font-semibold">Rising stamina</span>
+                          <span className="px-3 py-1 rounded-full bg-[#829477]/25 border border-[#829477]/45 text-[var(--text-primary)] text-xs font-semibold">Optimistic</span>
                         </>
                       ) : cycleAnalysis.phase === 'ovulatory' ? (
                         <>
-                          <span className="px-2.5 py-1 rounded-full bg-[#FFF0B8] text-[#826500] text-xs font-medium">Sociable</span>
-                          <span className="px-2.5 py-1 rounded-full bg-[#FFF0B8] text-[#826500] text-xs font-medium">Peak energy</span>
-                          <span className="px-2.5 py-1 rounded-full bg-[#FFF0B8] text-[#826500] text-xs font-medium">Verbal flow</span>
+                          <span className="px-3 py-1 rounded-full bg-[#E6C879]/35 border border-[#E6C879]/60 text-[var(--text-primary)] text-xs font-semibold">Sociable</span>
+                          <span className="px-3 py-1 rounded-full bg-[#E6C879]/35 border border-[#E6C879]/60 text-[var(--text-primary)] text-xs font-semibold">Peak energy</span>
+                          <span className="px-3 py-1 rounded-full bg-[#E6C879]/35 border border-[#E6C879]/60 text-[var(--text-primary)] text-xs font-semibold">Verbal flow</span>
                         </>
                       ) : (
                         <>
-                          <span className="px-2.5 py-1 rounded-full bg-[#F3E8FF] text-[#6B21A8] text-xs font-medium">Nourishing</span>
-                          <span className="px-2.5 py-1 rounded-full bg-[#F3E8FF] text-[#6B21A8] text-xs font-medium">Intuitive</span>
-                          <span className="px-2.5 py-1 rounded-full bg-[#F3E8FF] text-[#6B21A8] text-xs font-medium">Grounded</span>
+                          <span className="px-3 py-1 rounded-full bg-[#B9A8C9]/30 border border-[#B9A8C9]/55 text-[var(--text-primary)] text-xs font-semibold">Nourishing</span>
+                          <span className="px-3 py-1 rounded-full bg-[#B9A8C9]/30 border border-[#B9A8C9]/55 text-[var(--text-primary)] text-xs font-semibold">Intuitive</span>
+                          <span className="px-3 py-1 rounded-full bg-[#B9A8C9]/30 border border-[#B9A8C9]/55 text-[var(--text-primary)] text-xs font-semibold">Grounded</span>
                         </>
                       )}
                     </div>
                   </div>
 
                   {/* Self Care Suggestions */}
-                  <div className="space-y-1.5 pt-2 border-t border-[#E9DFFF]/70">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#403344]">
+                  <div className="space-y-1.5 pt-3 border-t border-[var(--border-chai)]/70">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)] font-['Plus_Jakarta_Sans',sans-serif]">
                       Gentle self-care
                     </div>
-                    <ul className="text-xs text-[#817583] space-y-1 leading-relaxed">
+                    <ul className="text-xs text-[var(--text-secondary)] space-y-1.5 leading-relaxed">
                       <li className="flex items-start gap-1.5">
-                        <span className="text-[#756291]">✦</span>
+                        <span className="text-[#829477]">✦</span>
                         <span>Lean into activities that nourish your natural tempo today.</span>
                       </li>
                       <li className="flex items-start gap-1.5">
-                        <span className="text-[#756291]">✦</span>
+                        <span className="text-[#829477]">✦</span>
                         <span>Stay hydrated with warm or electrolyte-rich water.</span>
                       </li>
                       <li className="flex items-start gap-1.5">
-                        <span className="text-[#756291]">✦</span>
+                        <span className="text-[#829477]">✦</span>
                         <span>Be kind to your body — every phase has a purpose.</span>
                       </li>
                     </ul>
                   </div>
 
                   {/* Cycle Predictions Box */}
-                  <div className="p-3.5 rounded-2xl bg-white border border-[#E9DFFF] text-xs space-y-2">
-                    <div className="font-bold text-[#403344] flex items-center justify-between">
+                  <div className="p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-chai)] text-xs space-y-2">
+                    <div className="font-bold text-[var(--text-primary)] flex items-center justify-between">
                       <span>Predicted Next Period:</span>
-                      <span className="text-[#9F1239]">{cycleAnalysis.nextPeriodDateFormatted}</span>
+                      <span className="text-[#C77F62]">{cycleAnalysis.nextPeriodDateFormatted}</span>
                     </div>
-                    <div className="font-bold text-[#403344] flex items-center justify-between">
+                    <div className="font-bold text-[var(--text-primary)] flex items-center justify-between">
                       <span>Estimated Ovulation:</span>
-                      <span className="text-[#826500]">{cycleAnalysis.ovulationDateFormatted}</span>
+                      <span className="text-[#B88B1E] dark:text-[#E6C879]">{cycleAnalysis.ovulationDateFormatted}</span>
                     </div>
-                    <div className="text-[#817583] text-[11px] pt-1 border-t border-[#E9DFFF]/50 flex justify-between">
+                    <div className="text-[var(--text-secondary)] text-[11px] pt-1.5 border-t border-[var(--border-chai)]/60 flex justify-between">
                       <span>Fertile Window:</span>
                       <span>{cycleAnalysis.fertileWindowStartFormatted} – {cycleAnalysis.fertileWindowEndFormatted}</span>
                     </div>
@@ -1725,7 +1363,7 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
                   {/* Quick Shift Period Start Button */}
                   <button
                     onClick={() => handleOpenPeriodModal(selectedCalendarCell?.dateKey || null)}
-                    className="w-full py-2.5 px-4 rounded-2xl bg-[#F9DDE5]/70 hover:bg-[#F9DDE5] text-[#9F1239] text-xs font-bold border border-[#9F1239]/20 transition-colors flex items-center justify-center gap-2"
+                    className="w-full py-2.5 px-4 rounded-2xl bg-[#C77F62]/20 hover:bg-[#C77F62]/30 text-[var(--text-primary)] text-xs font-bold border border-[#C77F62]/45 transition-colors flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Droplets className="w-3.5 h-3.5" />
                     <span>
@@ -1740,72 +1378,257 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
           </div>
         )}
 
-        {/* ================= TAB: BAIBOND PARTNER SETTINGS ================= */}
-        {activeTab === 'baibond' && (
-          <BaiBondSettingsPanel
-            onPendingCountChange={(cnt) => setBaibondUnreadCount(cnt)}
-          />
-        )}
-
         {/* ================= TAB: MOOD CHECK-IN (Screen 09) ================= */}
         {activeTab === 'mood' && (
-          <div className="max-w-xl mx-auto bg-white rounded-[32px] p-6 sm:p-10 border border-[#E9DFFF] shadow-xs space-y-6 animate-in fade-in duration-200">
-            <div className="text-center space-y-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#756291] bg-[#E9DFFF] px-3 py-1 rounded-full">
-                Gentle Mood Check-in
-              </span>
-              <h3 className="text-2xl font-extrabold text-[#403344] font-['Nunito',sans-serif]">
-                How are you feeling today?
-              </h3>
-              <p className="text-xs text-[#817583]">
-                Saved securely to your database profile and tracked directly on your calendar.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {moodOptions.map((opt) => (
-                <button
-                  key={opt.label}
-                  onClick={() => setTodayMood(opt)}
-                  className={`p-4 rounded-2xl border text-left flex items-center gap-3 transition-all ${
-                    todayMood.label === opt.label
-                      ? 'border-[#756291] ring-2 ring-[#756291]/30 font-bold scale-[1.01]'
-                      : 'border-[#E9DFFF] hover:bg-[#FFFAF5]'
-                  }`}
-                  style={{ backgroundColor: todayMood.label === opt.label ? opt.color : '#FFFFFF' }}
-                >
-                  <span className="text-3xl">{opt.emoji}</span>
-                  <div>
-                    <div className="text-sm font-bold text-[#403344]">{opt.label}</div>
-                    <div className="text-xs text-[#817583]">{opt.desc}</div>
+          <div className="space-y-6 animate-in fade-in duration-200">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+              {/* Left: Mood Check-in Form */}
+              <div className="lg:col-span-5 bg-[var(--bg-card)] rounded-[28px] p-6 sm:p-8 border border-[var(--border-chai)] shadow-xs space-y-5 flex flex-col justify-between">
+                <div className="space-y-5">
+                  <div className="space-y-1">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)] bg-[#829477]/15 border border-[#829477]/30 px-3 py-1 rounded-full inline-block">
+                      Gentle Mood Check-in
+                    </span>
+                    <h3 className="text-2xl font-semibold text-[var(--text-primary)] font-['Fraunces',serif] pt-1">
+                      How are you feeling today?
+                    </h3>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      Saved securely to your database profile and tracked directly on your calendar.
+                    </p>
                   </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {moodOptions.map((opt) => (
+                      <button
+                        key={opt.label}
+                        onClick={() => setTodayMood(opt)}
+                        className={`p-3.5 rounded-2xl border text-left flex items-center gap-3 transition-all cursor-pointer ${
+                          todayMood.label === opt.label
+                            ? 'border-[#354B3B] ring-2 ring-[#354B3B]/30 font-bold scale-[1.01]'
+                            : 'border-[var(--border-chai)] hover:border-[#829477]'
+                        }`}
+                        style={{
+                          backgroundColor:
+                            todayMood.label === opt.label ? opt.color : 'var(--bg-canvas)',
+                        }}
+                      >
+                        <span className="text-2xl">{opt.emoji}</span>
+                        <div className="min-w-0">
+                          <div
+                            className="text-sm font-bold truncate"
+                            style={{
+                              color:
+                                todayMood.label === opt.label
+                                  ? opt.textColor
+                                  : 'var(--text-primary)',
+                            }}
+                          >
+                            {opt.label}
+                          </div>
+                          <div
+                            className="text-[11px] truncate"
+                            style={{
+                              color:
+                                todayMood.label === opt.label
+                                  ? opt.textColor
+                                  : 'var(--text-secondary)',
+                            }}
+                          >
+                            {opt.desc}
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider block">
+                      Optional Private Thought
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={moodNote}
+                      onChange={(e) => setMoodNote(e.target.value)}
+                      placeholder="A word, a sigh, or whatever is on your mind today..."
+                      className="w-full px-4 py-3 rounded-2xl border border-[var(--border-chai)] bg-[var(--bg-canvas)] text-[var(--text-primary)] text-sm focus:outline-none focus:ring-2 focus:ring-[#829477]"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => {
+                    handleSaveMood(todayMood, moodNote);
+                  }}
+                  className="w-full py-3.5 rounded-full bg-[#354B3B] hover:bg-[#2a3c2f] text-[#F7F1E6] font-bold text-sm shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <span>Save to database &amp; mark on calendar</span>
+                  <span className="text-[#E6C879]">✓</span>
                 </button>
-              ))}
+              </div>
+
+              {/* Right: AI Dear Diary Companion */}
+              <div className="lg:col-span-7">
+                <DearDiaryChatbot
+                  userName={userName}
+                  todayMood={todayMood}
+                  previousMood={previousMood}
+                  cycleAnalysis={cycleAnalysis}
+                  onOpenMoodPicker={() => setIsMoodPickerOpen(true)}
+                />
+              </div>
             </div>
 
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-[#403344] uppercase tracking-wider">
-                Optional Private Thought (Saved to your database profile)
-              </label>
-              <textarea
-                rows={3}
-                value={moodNote}
-                onChange={(e) => setMoodNote(e.target.value)}
-                placeholder="A word, a sigh, or whatever is on your mind today..."
-                className="w-full px-4 py-3 rounded-2xl border border-[#E9DFFF] bg-[#FFFAF5] text-sm focus:outline-none focus:ring-2 focus:ring-[#756291]"
-              />
-            </div>
+            {/* AI Mood Insights (Moved here from Home) */}
+            <div className="bg-[var(--bg-card)] rounded-[28px] p-6 sm:p-8 border border-[var(--border-chai)] shadow-xs space-y-5 relative overflow-hidden">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-[#B9A8C9]" />
+                    <h3 className="text-xl font-semibold text-[var(--text-primary)] font-['Fraunces',serif]">
+                      Your Mood Insights
+                    </h3>
+                  </div>
+                  <p className="text-xs text-[var(--text-secondary)] mt-1">
+                    Patterns from your recent mood check-ins and reflections.
+                  </p>
+                </div>
 
-            <button
-              onClick={() => {
-                handleSaveMood(todayMood, moodNote);
-                handleTabChange('home');
-              }}
-              className="w-full py-3.5 rounded-full bg-[#756291] hover:bg-[#5e4b78] text-white font-bold text-sm shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <span>Save to database & mark on calendar</span>
-              <span>💜</span>
-            </button>
+                <span className="text-[10px] font-bold px-3 py-1 rounded-full bg-[#B9A8C9]/20 border border-[#B9A8C9]/40 text-[var(--text-primary)]">
+                  AI ANALYSIS · 7 DAYS
+                </span>
+              </div>
+
+              {insightsLoading && (
+                <div className="py-8 text-center text-sm text-[var(--text-secondary)]">
+                  <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2" />
+                  Analyzing your recent check-ins...
+                </div>
+              )}
+
+              {!insightsLoading && insightsError && (
+                <div className="p-4 rounded-2xl bg-[var(--bg-canvas)] border border-[var(--border-chai)] text-sm text-[var(--text-secondary)]">
+                  {insightsError}
+                </div>
+              )}
+
+              {!insightsLoading && moodInsights && (
+                <>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <div className="p-4 rounded-2xl bg-[var(--bg-canvas)] border border-[var(--border-chai)]">
+                      <p className="text-[10px] font-bold text-[var(--text-secondary)] uppercase">
+                        Most frequent mood
+                      </p>
+                      <p className="text-lg font-extrabold text-[var(--text-primary)] mt-1">
+                        {moodInsights.mostFrequentMood || 'Not available'}
+                      </p>
+                    </div>
+
+                    <div className="p-4 rounded-2xl bg-[var(--bg-canvas)] border border-[var(--border-chai)]">
+                      <p className="text-[10px] font-bold text-[var(--text-secondary)] uppercase">
+                        Check-ins analyzed
+                      </p>
+                      <p className="text-2xl font-extrabold text-[var(--text-primary)] mt-1">
+                        {moodInsights.recordsAnalyzed}
+                      </p>
+                    </div>
+
+                    <div className="p-4 rounded-2xl bg-[var(--bg-canvas)] border border-[var(--border-chai)] col-span-2 sm:col-span-1">
+                      <p className="text-[10px] font-bold text-[var(--text-secondary)] uppercase">
+                        Reflections analyzed
+                      </p>
+                      <p className="text-2xl font-extrabold text-[var(--text-primary)] mt-1">
+                        {moodInsights.writtenReflectionsAnalyzed}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Mood distribution */}
+                  <div className="space-y-3">
+                    <h4 className="text-sm font-bold text-[var(--text-primary)]">
+                      Mood distribution
+                    </h4>
+
+                    {Object.keys(moodInsights.moodDistribution || {}).length === 0 ? (
+                      <p className="text-xs text-[var(--text-secondary)]">
+                        No mood check-ins recorded in the last 7 days.
+                      </p>
+                    ) : (
+                      Object.entries(moodInsights.moodDistribution).map(([mood, count]) => {
+                        const maxCount = Math.max(
+                          ...Object.values(moodInsights.moodDistribution),
+                          1
+                        );
+
+                        return (
+                          <div key={mood} className="space-y-1.5">
+                            <div className="flex justify-between text-xs">
+                              <span className="font-semibold text-[var(--text-primary)]">
+                                {mood}
+                              </span>
+                              <span className="text-[var(--text-secondary)]">{count}</span>
+                            </div>
+
+                            <div className="h-2.5 rounded-full bg-[var(--bg-canvas)] overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-[#829477] transition-all"
+                                style={{
+                                  width: `${(count / maxCount) * 100}%`,
+                                }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  {/* Sentiment analysis */}
+                  <div className="p-4 rounded-2xl bg-[var(--bg-canvas)] border border-[var(--border-chai)] space-y-2">
+                    <h4 className="text-sm font-bold text-[var(--text-primary)]">
+                      Reflection sentiment
+                    </h4>
+
+                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                      {moodInsights.sentimentSummary}
+                    </p>
+
+                    {moodInsights.averageTextSentiment !== null && (
+                      <p className="text-[11px] text-[#829477] font-semibold">
+                        Average text sentiment: {moodInsights.averageTextSentiment}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Recurring themes */}
+                  <div className="space-y-3">
+                    <h4 className="text-sm font-bold text-[var(--text-primary)]">
+                      Recurring themes in your reflections
+                    </h4>
+
+                    {moodInsights.themeAnalysis?.recurringThemes?.length > 0 ? (
+                      <div className="flex flex-wrap gap-2">
+                        {moodInsights.themeAnalysis.recurringThemes.map((item) => (
+                          <span
+                            key={item.theme}
+                            className="px-3 py-2 rounded-full bg-[var(--bg-canvas)] border border-[var(--border-chai)] text-xs font-semibold text-[var(--text-primary)]"
+                          >
+                            {item.theme.replaceAll('_', ' ')} · {item.mentions}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-[var(--text-secondary)]">
+                        Not enough recurring themes identified yet. Keep adding reflections.
+                      </p>
+                    )}
+                  </div>
+
+                  <p className="text-[10px] text-[var(--text-secondary)] border-t border-[var(--border-chai)] pt-3 leading-relaxed">
+                    {moodInsights.message}
+                  </p>
+                </>
+              )}
+            </div>
           </div>
         )}
 
@@ -1814,11 +1637,10 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
           <div className="space-y-6 animate-in fade-in duration-200">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h3 className="text-2xl font-extrabold text-[#403344] font-['Nunito',sans-serif] flex items-center gap-2">
-                  <span>Big questions. Gentle answers.</span>
-                  <span>📚</span>
+                <h3 className="text-2xl sm:text-[28px] font-semibold text-[var(--text-primary)] font-['Fraunces',serif] tracking-tight">
+                  Big questions. Gentle answers.
                 </h3>
-                <p className="text-xs sm:text-sm text-[#817583]">
+                <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-0.5">
                   Science-informed, compassionate guides without fear-mongering or judgment.
                 </p>
               </div>
@@ -1829,7 +1651,7 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
                     setTunedTopics([]);
                     localStorage.removeItem('baikology_tuned_topics');
                   }}
-                  className="px-3.5 py-1.5 rounded-full text-xs font-semibold text-[#817583] hover:text-[#403344] bg-white border border-[#E9DFFF] hover:bg-[#FFFAF5] transition-colors w-fit"
+                  className="px-3.5 py-2 rounded-full text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-card)] border border-[var(--border-chai)] hover:border-[#829477] transition-colors w-fit cursor-pointer"
                 >
                   Clear topic tuning
                 </button>
@@ -1838,21 +1660,21 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
 
             {/* Tuned Feed Banner */}
             {tunedTopics.length > 0 && (
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-[#FAF5FF] via-[#FFF5F8] to-[#FFFAF5] border border-[#E9DFFF] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+              <div className="p-4 sm:p-5 rounded-[22px] bg-[var(--bg-card)] border border-[#829477]/45 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
                 <div className="flex items-start sm:items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-white border border-[#E9DFFF] flex items-center justify-center text-lg shrink-0 shadow-xs">
+                  <div className="w-9 h-9 rounded-xl bg-[#829477]/15 border border-[#829477]/30 flex items-center justify-center text-base shrink-0">
                     ✨
                   </div>
                   <div>
-                    <h4 className="text-xs sm:text-sm font-bold text-[#403344] flex items-center gap-2">
+                    <h4 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
                       <span>Feed Tuned to Your Recent Questions</span>
-                      <span className="text-[10px] uppercase font-extrabold px-2 py-0.5 rounded-full bg-[#E9DFFF] text-[#554070]">
+                      <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-[#829477]/20 text-[var(--text-primary)] border border-[#829477]/35">
                         Personalized
                       </span>
                     </h4>
-                    <p className="text-xs text-[#817583] mt-0.5">
+                    <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                       Prioritizing articles matching your recent inquiries about{' '}
-                      <span className="font-semibold text-[#756291]">
+                      <span className="font-semibold text-[var(--text-primary)]">
                         {tunedTopics.join(', ')}
                       </span>.
                     </p>
@@ -1863,7 +1685,7 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
                   {tunedTopics.map((top) => (
                     <span
                       key={top}
-                      className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white text-[#756291] border border-[#E9DFFF] shadow-2xs"
+                      className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-chai)]"
                     >
                       #{top}
                     </span>
@@ -1873,7 +1695,7 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
             )}
 
             {/* Category Filter Pills */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
               {[
                 { id: 'all', label: 'All Guides' },
                 { id: 'pcos_pcod', label: 'PCOS & PCOD' },
@@ -1887,10 +1709,10 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
                 <button
                   key={tab.id}
                   onClick={() => setArticleCategoryFilter(tab.id)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
+                  className={`px-4 py-2 rounded-full text-xs font-bold font-['Plus_Jakarta_Sans',sans-serif] whitespace-nowrap transition-all cursor-pointer ${
                     articleCategoryFilter === tab.id
-                      ? 'bg-[#756291] text-white shadow-xs'
-                      : 'bg-white text-[#817583] border border-[#E9DFFF] hover:bg-[#FFFAF5] hover:text-[#403344]'
+                      ? 'bg-[#354B3B] text-[#F7F1E6] shadow-xs'
+                      : 'bg-[var(--bg-card)] text-[var(--text-secondary)] border border-[var(--border-chai)] hover:border-[#829477] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {tab.label}
@@ -1910,33 +1732,33 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
                   <div
                     key={art.id}
                     onClick={() => setActiveArticleModal(art)}
-                    className="bg-white p-5 rounded-[28px] border border-[#E9DFFF] hover:border-[#756291] space-y-3.5 shadow-xs hover:shadow-md cursor-pointer transition-all flex flex-col justify-between group"
+                    className="bg-[var(--bg-card)] p-5 sm:p-6 rounded-[24px] border border-[var(--border-chai)] hover:border-[#829477] space-y-3.5 shadow-xs hover:shadow-md cursor-pointer transition-all flex flex-col justify-between group"
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${art.badgeColor}`}>
                           {art.categoryLabel}
                         </span>
-                        <span className="text-xs text-[#817583] font-medium">{art.readTime}</span>
+                        <span className="text-xs text-[var(--text-secondary)] font-medium">{art.readTime}</span>
                       </div>
 
-                      <h4 className="font-extrabold text-base text-[#403344] group-hover:text-[#756291] transition-colors leading-snug">
+                      <h4 className="font-semibold text-base text-[var(--text-primary)] font-['Fraunces',serif] group-hover:text-[#829477] transition-colors leading-snug">
                         {art.title}
                       </h4>
 
-                      <p className="text-xs text-[#817583] leading-relaxed line-clamp-3">
+                      <p className="text-xs text-[var(--text-secondary)] leading-relaxed line-clamp-3">
                         {art.summary}
                       </p>
 
                       {/* Key takeaway preview */}
                       {art.keyTakeaways && art.keyTakeaways[0] && (
-                        <div className="text-[11px] text-[#5C5061] bg-[#FFFAF5] p-2.5 rounded-xl border border-[#EFE7F6] line-clamp-2">
+                        <div className="text-[11px] text-[var(--text-primary)] bg-[var(--bg-canvas)] p-3 rounded-xl border border-[var(--border-chai)]/70 line-clamp-2">
                           💡 <strong>Key note:</strong> {art.keyTakeaways[0]}
                         </div>
                       )}
                     </div>
 
-                    <div className="pt-2 border-t border-[#F4EEF8] flex items-center justify-between text-xs font-bold text-[#756291]">
+                    <div className="pt-2.5 border-t border-[var(--border-chai)]/60 flex items-center justify-between text-xs font-bold text-[#829477]">
                       <span>Read full guide</span>
                       <span className="group-hover:translate-x-1 transition-transform">&rarr;</span>
                     </div>
@@ -1945,15 +1767,19 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
             </div>
 
             {/* Bottom Support Banner */}
-            <div className="p-5 rounded-[28px] bg-gradient-to-r from-[#FAF5FF] via-[#FFF5F8] to-[#FFF8EE] border border-[#E9DFFF] flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <span className="text-3xl">🌸</span>
+            <div className="p-5 sm:p-6 rounded-[24px] bg-[#354B3B] text-[#F7F1E6] border border-[#2A3C2F] flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5">
+                <img
+                  src="/baikology_logo_no_bg.png"
+                  alt="Baikology"
+                  className="w-10 h-10 object-contain shrink-0"
+                />
                 <div>
-                  <h4 className="font-bold text-sm text-[#403344]">
+                  <h4 className="font-semibold text-base font-['Fraunces',serif] text-[#F7F1E6]">
                     Have a private question not covered in these guides?
                   </h4>
-                  <p className="text-xs text-[#817583]">
-                    Click the floating "Ask Baikology" button in the bottom right corner for confidential answers anytime.
+                  <p className="text-xs text-[#C4CBBE] mt-0.5">
+                    Click the floating &ldquo;Ask Baikology&rdquo; button in the bottom right corner for confidential answers anytime.
                   </p>
                 </div>
               </div>
@@ -1961,156 +1787,200 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
           </div>
         )}
 
-        {/* ================= TAB: BAIBOND PARTNER SETTINGS ================= */}
-        {activeTab === 'baibond' && (
-          <BaiBondSettingsPanel
-            onPendingCountChange={(cnt) => setBaibondUnreadCount(cnt)}
-          />
-        )}
-
         {/* ================= TAB: SETTINGS & QUESTIONNAIRE DETAILS (Screen 13) ================= */}
         {activeTab === 'settings' && (
-          <div className="max-w-2xl bg-white rounded-[32px] p-6 sm:p-10 border border-[#E9DFFF] shadow-xs space-y-8 animate-in fade-in duration-200">
-            <div className="flex items-center justify-between border-b border-[#E9DFFF] pb-4">
+          <div className="w-full space-y-6 animate-in fade-in duration-200">
+            {/* Top Header Card */}
+            <div className="bg-[var(--bg-card)] rounded-[28px] p-6 sm:p-8 border border-[var(--border-chai)] soft-shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h3 className="text-2xl font-extrabold text-[#403344] font-['Nunito',sans-serif]">
-                  Profile & Preferences
+                <h3 className="text-2xl sm:text-[28px] font-semibold text-[var(--text-primary)] font-['Fraunces',serif] tracking-tight">
+                  Profile &amp; Preferences
                 </h3>
-                <p className="text-xs text-[#817583]">
+                <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-0.5">
                   All questionnaire answers stored securely in your MongoDB profile.
                 </p>
               </div>
               <button
                 onClick={() => navigate('/onboarding')}
-                className="px-4 py-2 rounded-full bg-[#E9DFFF] hover:bg-[#d8c7fd] text-[#756291] text-xs font-bold transition-colors inline-flex items-center gap-1.5"
+                className="px-4 py-2.5 rounded-full bg-[#354B3B] hover:bg-[#2a3c2f] text-[#F7F1E6] text-xs font-bold font-['Plus_Jakarta_Sans',sans-serif] transition-colors inline-flex items-center gap-1.5 w-fit cursor-pointer shrink-0"
               >
-                <RefreshCw className="w-3.5 h-3.5" />
-                Retake questionnaire
+                <RefreshCw className="w-3.5 h-3.5 text-[#E6C879]" />
+                <span>Retake questionnaire</span>
               </button>
             </div>
 
-            {/* User Account Info */}
-            <div className="space-y-4">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#756291]">
-                Account Information
-              </h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-                <div className="p-3.5 rounded-2xl bg-[#FFFAF5] border border-[#E9DFFF]">
-                  <span className="text-xs text-[#817583] block">Preferred Name</span>
-                  <span className="font-bold text-[#403344]">{preferredName}</span>
+            {/* Bento Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 items-stretch">
+              {/* Bento Card: Account Information */}
+              <div className="bg-[var(--bg-card)] rounded-[24px] p-6 border border-[var(--border-chai)] shadow-xs flex flex-col justify-between gap-5">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#829477] font-['Plus_Jakarta_Sans',sans-serif]">
+                      Account Information
+                    </h4>
+                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#829477]/15 text-[var(--text-primary)] border border-[#829477]/30">
+                      Active
+                    </span>
+                  </div>
+                  <div className="space-y-2.5 text-sm">
+                    <div className="p-3.5 rounded-2xl bg-[var(--bg-canvas)] border border-[var(--border-chai)]">
+                      <span className="text-[11px] text-[var(--text-secondary)] block">Preferred Name</span>
+                      <span className="font-bold text-[var(--text-primary)]">{preferredName}</span>
+                    </div>
+                    <div className="p-3.5 rounded-2xl bg-[var(--bg-canvas)] border border-[var(--border-chai)]">
+                      <span className="text-[11px] text-[var(--text-secondary)] block">Email Address</span>
+                      <span className="font-bold text-[var(--text-primary)] break-all">{user?.email}</span>
+                    </div>
+                  </div>
                 </div>
-                <div className="p-3.5 rounded-2xl bg-[#FFFAF5] border border-[#E9DFFF]">
-                  <span className="text-xs text-[#817583] block">Email Address</span>
-                  <span className="font-bold text-[#403344]">{user?.email}</span>
+
+                <div className="pt-4 border-t border-[var(--border-chai)]/70 flex items-center justify-between gap-3">
+                  <span className="text-xs text-[var(--text-secondary)]">
+                    Member since {user?.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'recently'}
+                  </span>
+                  <button
+                    onClick={handleLogout}
+                    className="px-4 py-1.5 rounded-full border border-[#C77F62]/45 text-[#C77F62] hover:bg-[#C77F62]/15 text-xs font-bold transition-colors cursor-pointer shrink-0"
+                  >
+                    Sign out
+                  </button>
                 </div>
               </div>
-            </div>
 
-            {/* Questionnaire Stored Data */}
-            <div className="space-y-4 pt-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#756291]">
-                Stored Cycle Questionnaire
-              </h4>
-
-              <div className="space-y-3 text-xs">
-                {/* 1. Period Details */}
-                <div className="p-3.5 rounded-2xl bg-[#FFFAF5] border border-[#E9DFFF]/70 space-y-1">
-                  <span className="font-bold text-[#403344] block">1. Understanding your period</span>
-                  <div className="text-[#817583] space-y-0.5">
-                    <div>Menstruating: <span className="font-semibold text-[#403344]">{startedMenstruating}</span></div>
-                    {ageFirstPeriod && <div>First period age: <span className="font-semibold text-[#403344]">{ageFirstPeriod}</span></div>}
-                    {lastPeriodDate && <div>Last period date: <span className="font-semibold text-[#403344]">{lastPeriodDate}</span></div>}
-                    <div>Duration: <span className="font-semibold text-[#403344]">{periodDuration}</span></div>
-                    <div>Cycle description: <span className="font-semibold text-[#403344]">{cycleRegularity}</span></div>
-                  </div>
+              {/* 1. Period Details */}
+              <div className="bg-[var(--bg-card)] rounded-[24px] p-6 border border-[var(--border-chai)] shadow-xs space-y-3 text-xs">
+                <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-[#829477] font-['Plus_Jakarta_Sans',sans-serif]">
+                  Section 01
+                </span>
+                <h5 className="font-semibold text-[var(--text-primary)] text-base font-['Fraunces',serif]">
+                  1. Understanding your period
+                </h5>
+                <div className="text-[var(--text-secondary)] space-y-1.5 leading-relaxed">
+                  <div>Menstruating: <span className="font-semibold text-[var(--text-primary)]">{startedMenstruating}</span></div>
+                  {ageFirstPeriod && <div>First period age: <span className="font-semibold text-[var(--text-primary)]">{ageFirstPeriod}</span></div>}
+                  {lastPeriodDate && <div>Last period date: <span className="font-semibold text-[var(--text-primary)]">{lastPeriodDate}</span></div>}
+                  <div>Duration: <span className="font-semibold text-[var(--text-primary)]">{periodDuration}</span></div>
+                  <div>Cycle description: <span className="font-semibold text-[var(--text-primary)]">{cycleRegularity}</span></div>
                 </div>
+              </div>
 
-                {/* 2. Flow Details */}
-                <div className="p-3.5 rounded-2xl bg-[#FFFAF5] border border-[#E9DFFF]/70 space-y-1">
-                  <span className="font-bold text-[#403344] block">2. Menstrual flow</span>
-                  <div className="text-[#817583] space-y-0.5">
-                    <div>Typical flow: <span className="font-semibold text-[#403344]">{flowIntensity}</span></div>
-                    <div>Heaviest on: <span className="font-semibold text-[#403344]">{heaviestDays}</span></div>
-                    {q.spottingBetween && <div>Spotting between periods: <span className="font-semibold text-[#403344]">{q.spottingBetween}</span></div>}
-                    {q.bloodClots && <div>Blood clots: <span className="font-semibold text-[#403344]">{q.bloodClots}</span></div>}
-                  </div>
+              {/* 2. Flow Details */}
+              <div className="bg-[var(--bg-card)] rounded-[24px] p-6 border border-[var(--border-chai)] shadow-xs space-y-3 text-xs">
+                <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-[#829477] font-['Plus_Jakarta_Sans',sans-serif]">
+                  Section 02
+                </span>
+                <h5 className="font-semibold text-[var(--text-primary)] text-base font-['Fraunces',serif]">
+                  2. Menstrual flow
+                </h5>
+                <div className="text-[var(--text-secondary)] space-y-1.5 leading-relaxed">
+                  <div>Typical flow: <span className="font-semibold text-[var(--text-primary)]">{flowIntensity}</span></div>
+                  <div>Heaviest on: <span className="font-semibold text-[var(--text-primary)]">{heaviestDays}</span></div>
+                  {q.spottingBetween && <div>Spotting between periods: <span className="font-semibold text-[var(--text-primary)]">{q.spottingBetween}</span></div>}
+                  {q.bloodClots && <div>Blood clots: <span className="font-semibold text-[var(--text-primary)]">{q.bloodClots}</span></div>}
                 </div>
+              </div>
 
-                {/* 3. Period Symptoms */}
-                <div className="p-3.5 rounded-2xl bg-[#FFFAF5] border border-[#E9DFFF]/70 space-y-1.5">
-                  <span className="font-bold text-[#403344] block">3. Symptoms & Cramps</span>
-                  <div className="text-[#817583]">
-                    <div>Cramp intensity: <span className="font-semibold text-[#403344]">{crampIntensity}</span></div>
-                    {q.crampTiming && <div>Cramp timing: <span className="font-semibold text-[#403344]">{q.crampTiming}</span></div>}
-                    {q.dailyDisruption && <div>Daily life interference: <span className="font-semibold text-[#403344]">{q.dailyDisruption}</span></div>}
-                  </div>
-                  {periodSymptoms.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {periodSymptoms.map((sym) => (
-                        <span key={sym} className="px-2 py-0.5 rounded-md bg-[#F9DDE5] text-[#403344]">
-                          {sym}
-                        </span>
-                      ))}
-                    </div>
-                  )}
+              {/* 3. Period Symptoms */}
+              <div className="bg-[var(--bg-card)] rounded-[24px] p-6 border border-[var(--border-chai)] shadow-xs space-y-3 text-xs">
+                <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-[#829477] font-['Plus_Jakarta_Sans',sans-serif]">
+                  Section 03
+                </span>
+                <h5 className="font-semibold text-[var(--text-primary)] text-base font-['Fraunces',serif]">
+                  3. Symptoms &amp; Cramps
+                </h5>
+                <div className="text-[var(--text-secondary)] space-y-1.5 leading-relaxed">
+                  <div>Cramp intensity: <span className="font-semibold text-[var(--text-primary)]">{crampIntensity}</span></div>
+                  {q.crampTiming && <div>Cramp timing: <span className="font-semibold text-[var(--text-primary)]">{q.crampTiming}</span></div>}
+                  {q.dailyDisruption && <div>Daily life interference: <span className="font-semibold text-[var(--text-primary)]">{q.dailyDisruption}</span></div>}
                 </div>
-
-                {/* 4. Mood & Emotions */}
-                <div className="p-3.5 rounded-2xl bg-[#FFFAF5] border border-[#E9DFFF]/70 space-y-1.5">
-                  <span className="font-bold text-[#403344] block">4. Mood & Emotional changes</span>
-                  <div className="text-[#817583]">
-                    <div>Mood shifts around period: <span className="font-semibold text-[#403344]">{q.moodChangesAroundPeriod || 'Not specified'}</span></div>
-                    {q.moodChangeTiming && <div>Shift timing: <span className="font-semibold text-[#403344]">{q.moodChangeTiming}</span></div>}
+                {periodSymptoms.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {periodSymptoms.map((sym) => (
+                      <span key={sym} className="px-2.5 py-0.5 rounded-full bg-[#C77F62]/20 border border-[#C77F62]/35 text-[var(--text-primary)] font-medium">
+                        {sym}
+                      </span>
+                    ))}
                   </div>
-                  {emotionalChanges.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {emotionalChanges.map((item) => (
-                        <span key={item} className="px-2 py-0.5 rounded-md bg-[#E9DFFF] text-[#403344]">
-                          {item}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                )}
+              </div>
 
-                {/* 5. Lifestyle */}
-                <div className="p-3.5 rounded-2xl bg-[#FFFAF5] border border-[#E9DFFF]/70 space-y-1">
-                  <span className="font-bold text-[#403344] block">5. Lifestyle and cycle patterns</span>
-                  <div className="text-[#817583] space-y-0.5">
-                    <div>Sleep: <span className="font-semibold text-[#403344]">{sleepPattern}</span></div>
-                    <div>Activity: <span className="font-semibold text-[#403344]">{physicalActivity}</span></div>
-                    {q.appetiteChanges && <div>Appetite: <span className="font-semibold text-[#403344]">{q.appetiteChanges}</span></div>}
-                    {q.skinChanges && <div>Skin: <span className="font-semibold text-[#403344]">{q.skinChanges}</span></div>}
+              {/* 4. Mood & Emotions */}
+              <div className="bg-[var(--bg-card)] rounded-[24px] p-6 border border-[var(--border-chai)] shadow-xs space-y-3 text-xs">
+                <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-[#829477] font-['Plus_Jakarta_Sans',sans-serif]">
+                  Section 04
+                </span>
+                <h5 className="font-semibold text-[var(--text-primary)] text-base font-['Fraunces',serif]">
+                  4. Mood &amp; Emotional changes
+                </h5>
+                <div className="text-[var(--text-secondary)] space-y-1.5 leading-relaxed">
+                  <div>Mood shifts around period: <span className="font-semibold text-[var(--text-primary)]">{q.moodChangesAroundPeriod || 'Not specified'}</span></div>
+                  {q.moodChangeTiming && <div>Shift timing: <span className="font-semibold text-[var(--text-primary)]">{q.moodChangeTiming}</span></div>}
+                </div>
+                {emotionalChanges.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {emotionalChanges.map((item) => (
+                      <span key={item} className="px-2.5 py-0.5 rounded-full bg-[#B9A8C9]/25 border border-[#B9A8C9]/45 text-[var(--text-primary)] font-medium">
+                        {item}
+                      </span>
+                    ))}
                   </div>
-                </div>
+                )}
+              </div>
 
-                {/* 6. Health Background */}
-                <div className="p-3.5 rounded-2xl bg-[#FFFAF5] border border-[#E9DFFF]/70 space-y-1">
-                  <span className="font-bold text-[#403344] block">6. Health Background</span>
-                  <div className="text-[#817583] space-y-0.5">
-                    <div>Hormonal contraception/meds: <span className="font-semibold text-[#403344]">{hormonalMedication}</span></div>
-                    <div>Recent 6-month cycle shifts: <span className="font-semibold text-[#403344]">{q.cycleChangedRecently || 'Not sure'}</span></div>
+              {/* 5. Lifestyle */}
+              <div className="bg-[var(--bg-card)] rounded-[24px] p-6 border border-[var(--border-chai)] shadow-xs space-y-3 text-xs">
+                <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-[#829477] font-['Plus_Jakarta_Sans',sans-serif]">
+                  Section 05
+                </span>
+                <h5 className="font-semibold text-[var(--text-primary)] text-base font-['Fraunces',serif]">
+                  5. Lifestyle &amp; cycle patterns
+                </h5>
+                <div className="text-[var(--text-secondary)] space-y-1.5 leading-relaxed">
+                  <div>Sleep: <span className="font-semibold text-[var(--text-primary)]">{sleepPattern}</span></div>
+                  <div>Activity: <span className="font-semibold text-[var(--text-primary)]">{physicalActivity}</span></div>
+                  {q.appetiteChanges && <div>Appetite: <span className="font-semibold text-[var(--text-primary)]">{q.appetiteChanges}</span></div>}
+                  {q.skinChanges && <div>Skin: <span className="font-semibold text-[var(--text-primary)]">{q.skinChanges}</span></div>}
+                </div>
+              </div>
+
+              {/* 6. Health Background */}
+              <div className="bg-[var(--bg-card)] rounded-[24px] p-6 border border-[var(--border-chai)] shadow-xs space-y-3 text-xs">
+                <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-[#829477] font-['Plus_Jakarta_Sans',sans-serif]">
+                  Section 06
+                </span>
+                <h5 className="font-semibold text-[var(--text-primary)] text-base font-['Fraunces',serif]">
+                  6. Health Background
+                </h5>
+                <div className="text-[var(--text-secondary)] space-y-1.5 leading-relaxed">
+                  <div>Hormonal contraception/meds: <span className="font-semibold text-[var(--text-primary)]">{hormonalMedication}</span></div>
+                  <div>Recent 6-month cycle shifts: <span className="font-semibold text-[var(--text-primary)]">{q.cycleChangedRecently || 'Not sure'}</span></div>
+                </div>
+                {diagnosedConditions.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {diagnosedConditions.map((cond) => (
+                      <span key={cond} className="px-2.5 py-0.5 rounded-full bg-[#E6C879]/30 border border-[#E6C879]/50 text-[var(--text-primary)] font-medium">
+                        {cond}
+                      </span>
+                    ))}
                   </div>
-                  {diagnosedConditions.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {diagnosedConditions.map((cond) => (
-                        <span key={cond} className="px-2 py-0.5 rounded-md bg-[#FFF0B8] text-[#826500] font-medium">
-                          {cond}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                )}
+              </div>
 
-                {/* 7. Body Needs & Reminders */}
-                <div className="p-3.5 rounded-2xl bg-[#FFFAF5] border border-[#E9DFFF]/70 space-y-1.5">
-                  <span className="font-bold text-[#403344] block">7. What your body needs</span>
+              {/* 7. Body Needs & Reminders (Wide Bento Card) */}
+              <div className="md:col-span-2 bg-[var(--bg-card)] rounded-[24px] p-6 border border-[var(--border-chai)] shadow-xs space-y-3 text-xs flex flex-col justify-between">
+                <div className="space-y-3">
+                  <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-[#829477] font-['Plus_Jakarta_Sans',sans-serif]">
+                    Section 07
+                  </span>
+                  <h5 className="font-semibold text-[var(--text-primary)] text-base font-['Fraunces',serif]">
+                    7. What your body needs
+                  </h5>
                   {goalsBaikologyHelp.length > 0 && (
-                    <div className="space-y-0.5">
-                      <div className="text-[#817583]">Focus goals:</div>
-                      <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    <div className="space-y-1.5">
+                      <div className="text-[var(--text-secondary)]">Focus goals:</div>
+                      <div className="flex flex-wrap gap-1.5">
                         {goalsBaikologyHelp.map((g) => (
-                          <span key={g} className="px-2 py-0.5 rounded-md bg-[#DDF3DE] text-[#2C6336]">
+                          <span key={g} className="px-2.5 py-0.5 rounded-full bg-[#829477]/20 border border-[#829477]/40 text-[var(--text-primary)] font-medium">
                             {g}
                           </span>
                         ))}
@@ -2118,29 +1988,17 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
                     </div>
                   )}
                   {remindersPreference.length > 0 && (
-                    <div className="text-[#817583] pt-1">
-                      Reminders: <span className="font-semibold text-[#403344]">{remindersPreference.join(', ')}</span>
-                    </div>
-                  )}
-                  {q.anythingElse && (
-                    <div className="text-[#817583] pt-1 italic">
-                      "{q.anythingElse}"
+                    <div className="text-[var(--text-secondary)] pt-1">
+                      Reminders: <span className="font-semibold text-[var(--text-primary)]">{remindersPreference.join(', ')}</span>
                     </div>
                   )}
                 </div>
+                {q.anythingElse && (
+                  <div className="p-3.5 rounded-2xl bg-[var(--bg-canvas)] border border-[var(--border-chai)] text-[var(--text-secondary)] italic">
+                    &ldquo;{q.anythingElse}&rdquo;
+                  </div>
+                )}
               </div>
-            </div>
-
-            <div className="pt-4 border-t border-[#E9DFFF] flex justify-between items-center">
-              <span className="text-xs text-[#817583]">
-                Member since {user?.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'recently'}
-              </span>
-              <button
-                onClick={handleLogout}
-                className="px-4 py-2 rounded-full border border-[#D32F2F]/30 text-[#D32F2F] hover:bg-[#FFF0F0] text-xs font-bold transition-colors"
-              >
-                Sign out
-              </button>
             </div>
           </div>
         )}

@@ -191,8 +191,8 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-[32px] p-8 border border-[#E9DFFF] flex items-center justify-center gap-3 text-sm text-[#817583]">
-        <Loader2 className="w-5 h-5 animate-spin text-[#756291]" />
+      <div className="bg-[var(--bg-card)] rounded-[28px] p-8 border border-[var(--border-chai)] flex items-center justify-center gap-3 text-sm text-[var(--text-secondary)]">
+        <Loader2 className="w-5 h-5 animate-spin text-[#829477]" />
         <span>Loading BaiBond settings...</span>
       </div>
     );
@@ -224,38 +224,38 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-[#FFF8EE] via-[#FDF5F7] to-[#F5EFFF] rounded-[32px] p-6 sm:p-8 border border-[#E9DFFF] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-[var(--bg-card)] rounded-[28px] p-6 sm:p-8 border border-[var(--border-chai)] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-[11px] font-bold text-[#756291] border border-[#E9DFFF]">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#829477]/15 text-[var(--text-primary)] text-[11px] font-bold border border-[#829477]/35 font-['Plus_Jakarta_Sans',sans-serif]">
             <Heart className="w-3.5 h-3.5 text-[#C95B7E]" />
             <span>BaiBond • Consent-First Partner Care</span>
           </div>
-          <h3 className="text-2xl font-extrabold text-[#403344] font-['Nunito',sans-serif]">
+          <h3 className="text-2xl font-semibold text-[var(--text-primary)] font-['Fraunces',serif]">
             Your BaiBond Space 💜
           </h3>
-          <p className="text-xs sm:text-sm text-[#817583] max-w-xl leading-relaxed">
+          <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-xl leading-relaxed">
             You are always in complete control. Every sharing permission starts OFF until you turn it on, and your private Dear Diary messages and personal notes are never visible to anyone else.
           </p>
         </div>
 
         {/* Shareable Connection Code */}
-        <div className="bg-white rounded-2xl p-4 border border-[#E9DFFF] shadow-xs shrink-0 space-y-1.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-[#817583] block">
+        <div className="bg-[var(--bg-canvas)] rounded-2xl p-4 border border-[var(--border-chai)] shadow-xs shrink-0 space-y-1.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)] block">
             Your BaiBond Code
           </span>
           <div className="flex items-center gap-2">
-            <span className="font-mono text-base font-extrabold text-[#403344] tracking-wider">
+            <span className="font-mono text-base font-extrabold text-[var(--text-primary)] tracking-wider">
               {connectionCode || 'BAI-XXXXXX'}
             </span>
             <button
               onClick={handleCopyCode}
-              className="p-1.5 rounded-xl bg-[#F3EBF9] hover:bg-[#E9DFFF] text-[#756291] transition-colors"
+              className="p-1.5 rounded-xl bg-[#829477]/15 hover:bg-[#829477]/25 text-[#354B3B] transition-colors"
               title="Copy connection code"
             >
               {copied ? <Check className="w-4 h-4 text-[#2C6336]" /> : <Copy className="w-4 h-4" />}
             </button>
           </div>
-          <span className="text-[10px] text-[#817583] block">
+          <span className="text-[10px] text-[var(--text-secondary)] block">
             Share this code or your email with your partner
           </span>
         </div>
@@ -263,16 +263,16 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
 
       {/* Alerts */}
       {notifPermission === 'default' && (
-        <div className="p-4 rounded-2xl bg-[#FAF5FF] border border-[#E9DFFF] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 rounded-2xl bg-[var(--bg-canvas)] border border-[var(--border-chai)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-white border border-[#E9DFFF] flex items-center justify-center shrink-0">
-              <BellRing className="w-4 h-4 text-[#756291]" />
+            <div className="w-9 h-9 rounded-xl bg-[var(--bg-card)] border border-[var(--border-chai)] flex items-center justify-center shrink-0">
+              <BellRing className="w-4 h-4 text-[#829477]" />
             </div>
             <div>
-              <div className="text-xs sm:text-sm font-bold text-[#403344]">
+              <div className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
                 Enable Web Notifications
               </div>
-              <div className="text-[11px] text-[#817583]">
+              <div className="text-[11px] text-[var(--text-secondary)]">
                 Get instant browser alerts when a partner sends you a connection request.
               </div>
             </div>
@@ -280,7 +280,7 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
           <button
             type="button"
             onClick={handleEnableWebNotifications}
-            className="px-4 py-2 rounded-full bg-[#756291] hover:bg-[#5e4b78] text-white text-xs font-bold transition-colors shrink-0 w-fit"
+            className="px-4 py-2 rounded-full bg-[#354B3B] hover:bg-[#2a3c2f] text-[#F7F1E6] text-xs font-bold transition-colors shrink-0 w-fit"
           >
             Enable Notifications 🔔
           </button>
@@ -295,7 +295,7 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
       )}
 
       {statusMessage && (
-        <div className="p-4 rounded-2xl bg-[#DDF3DE]/60 border border-[#BDDFBF] text-xs text-[#2C6336] flex items-center gap-2 font-semibold">
+        <div className="p-4 rounded-2xl bg-[#829477]/15 border border-[#829477]/35 text-xs text-[var(--text-primary)] flex items-center gap-2 font-semibold">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{statusMessage}</span>
         </div>
@@ -303,10 +303,10 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
 
       {/* Pending Connection Requests */}
       {pendingRequests.length > 0 && (
-        <div className="bg-white rounded-[28px] p-6 border-2 border-[#E9DFFF] shadow-xs space-y-4">
+        <div className="bg-[var(--bg-card)] rounded-[26px] p-6 border-2 border-[var(--border-chai)] shadow-xs space-y-4">
           <div className="flex items-center gap-2">
-            <UserPlus className="w-5 h-5 text-[#756291]" />
-            <h4 className="font-extrabold text-base text-[#403344] font-['Nunito',sans-serif]">
+            <UserPlus className="w-5 h-5 text-[#829477]" />
+            <h4 className="font-semibold text-base text-[var(--text-primary)] font-['Fraunces',serif]">
               Pending Connection Request{pendingRequests.length > 1 ? 's' : ''}
             </h4>
           </div>
@@ -315,19 +315,19 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
             {pendingRequests.map((req) => (
               <div
                 key={req.id}
-                className="p-4 rounded-2xl bg-[#FFFAF5] border border-[#E9DFFF] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="p-4 rounded-2xl bg-[var(--bg-canvas)] border border-[var(--border-chai)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div>
-                  <div className="font-bold text-sm text-[#403344]">
+                  <div className="font-bold text-sm text-[var(--text-primary)]">
                     {req.partner.name} wants to connect with you
                   </div>
-                  <div className="text-xs text-[#817583]">{req.partner.email}</div>
+                  <div className="text-xs text-[var(--text-secondary)]">{req.partner.email}</div>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => handleAccept(req.id)}
                     disabled={actionLoading}
-                    className="px-4 py-2 rounded-full bg-[#756291] hover:bg-[#5e4b78] text-white text-xs font-bold transition-colors flex items-center gap-1.5"
+                    className="px-4 py-2 rounded-full bg-[#354B3B] hover:bg-[#2a3c2f] text-[#F7F1E6] text-xs font-bold transition-colors flex items-center gap-1.5"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>Accept</span>
@@ -335,7 +335,7 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
                   <button
                     onClick={() => handleReject(req.id)}
                     disabled={actionLoading}
-                    className="px-4 py-2 rounded-full bg-white hover:bg-[#FDF4F6] text-[#8C2C4E] border border-[#F2C4D4] text-xs font-bold transition-colors flex items-center gap-1.5"
+                    className="px-4 py-2 rounded-full bg-[var(--bg-card)] hover:bg-[#C77F62]/15 text-[#C77F62] border border-[#C77F62]/40 text-xs font-bold transition-colors flex items-center gap-1.5"
                   >
                     <XCircle className="w-3.5 h-3.5" />
                     <span>Decline</span>
@@ -351,12 +351,12 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
       {activeConnection ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left: Partner Card */}
-          <div className="lg:col-span-5 bg-white rounded-[28px] p-6 border border-[#E9DFFF] shadow-xs space-y-5">
+          <div className="lg:col-span-5 bg-[var(--bg-card)] rounded-[26px] p-6 border border-[var(--border-chai)] shadow-xs space-y-5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-[#DDF3DE] text-[#2C6336]">
+              <span className="text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-[#829477]/20 text-[var(--text-primary)] border border-[#829477]/35">
                 Connected
               </span>
-              <span className="text-xs text-[#817583]">
+              <span className="text-xs text-[var(--text-secondary)]">
                 {activeConnection.connectedAt
                   ? `Since ${new Date(activeConnection.connectedAt).toLocaleDateString('en-US', {
                       month: 'short',
@@ -367,19 +367,19 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
             </div>
 
             <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#F9DDE5] to-[#E9DFFF] flex items-center justify-center text-xl shadow-xs">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#C77F62]/25 to-[#B9A8C9]/30 flex items-center justify-center text-xl shadow-xs">
                 💜
               </div>
               <div>
-                <h4 className="font-extrabold text-lg text-[#403344] font-['Nunito',sans-serif]">
+                <h4 className="font-semibold text-lg text-[var(--text-primary)] font-['Fraunces',serif]">
                   {activeConnection.partner?.name}
                 </h4>
-                <p className="text-xs text-[#817583]">{activeConnection.partner?.email}</p>
+                <p className="text-xs text-[var(--text-secondary)]">{activeConnection.partner?.email}</p>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-[#FFFAF5] border border-[#E9DFFF] text-xs text-[#6B5E70] flex items-start gap-2">
-              <Lock className="w-4 h-4 text-[#756291] shrink-0 mt-0.5" />
+            <div className="p-3.5 rounded-2xl bg-[var(--bg-canvas)] border border-[var(--border-chai)] text-xs text-[var(--text-secondary)] flex items-start gap-2">
+              <Lock className="w-4 h-4 text-[#829477] shrink-0 mt-0.5" />
               <span>
                 Your private Dear Diary chats, symptoms, and personal mood notes are strictly locked and never shared.
               </span>
@@ -388,7 +388,7 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
             <button
               onClick={handleDisconnect}
               disabled={actionLoading}
-              className="w-full py-2.5 px-4 rounded-full bg-[#FDF4F6] hover:bg-[#F9DDE5] text-[#9F1239] border border-[#F2C4D4] text-xs font-bold transition-colors flex items-center justify-center gap-2"
+              className="w-full py-2.5 px-4 rounded-full bg-[#C77F62]/15 hover:bg-[#C77F62]/25 text-[var(--text-primary)] border border-[#C77F62]/40 text-xs font-bold transition-colors flex items-center justify-center gap-2"
             >
               <UserMinus className="w-4 h-4" />
               <span>Disconnect partner</span>
@@ -396,20 +396,20 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
           </div>
 
           {/* Right: Independent Sharing Controls */}
-          <div className="lg:col-span-7 bg-white rounded-[28px] p-6 border border-[#E9DFFF] shadow-xs space-y-5">
+          <div className="lg:col-span-7 bg-[var(--bg-card)] rounded-[26px] p-6 border border-[var(--border-chai)] shadow-xs space-y-5">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
-                <h4 className="font-extrabold text-base text-[#403344] font-['Nunito',sans-serif]">
+                <h4 className="font-semibold text-base text-[var(--text-primary)] font-['Fraunces',serif]">
                   Sharing Permissions
                 </h4>
-                <p className="text-xs text-[#817583]">
+                <p className="text-xs text-[var(--text-secondary)]">
                   Toggle each item independently. Changes take effect immediately.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowPreview((prev) => !prev)}
-                className="px-3 py-1.5 rounded-full bg-[#FAF5FF] hover:bg-[#E9DFFF] text-[#756291] text-xs font-bold border border-[#E9DFFF] flex items-center gap-1.5 transition-colors"
+                className="px-3 py-1.5 rounded-full bg-[var(--bg-canvas)] hover:border-[#829477] text-[var(--text-primary)] text-xs font-bold border border-[var(--border-chai)] flex items-center gap-1.5 transition-colors"
               >
                 <Eye className="w-3.5 h-3.5" />
                 <span>{showPreview ? 'Hide hint preview' : 'Preview AI hint'}</span>
@@ -422,13 +422,13 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
                 return (
                   <div
                     key={item.key}
-                    className="p-4 rounded-2xl bg-[#FFFAF5] border border-[#E9DFFF] flex items-center justify-between gap-4"
+                    className="p-4 rounded-2xl bg-[var(--bg-canvas)] border border-[var(--border-chai)] flex items-center justify-between gap-4"
                   >
                     <div className="space-y-0.5">
-                      <div className="text-xs sm:text-sm font-bold text-[#403344]">
+                      <div className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
                         {item.title}
                       </div>
-                      <div className="text-[11px] text-[#817583] leading-relaxed">
+                      <div className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
                         {item.desc}
                       </div>
                     </div>
@@ -439,7 +439,7 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
                       aria-checked={enabled}
                       onClick={() => handleTogglePermission(item.key)}
                       className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none ${
-                        enabled ? 'bg-[#756291]' : 'bg-[#D5CCD9]'
+                        enabled ? 'bg-[#354B3B]' : 'bg-[var(--border-chai)]'
                       }`}
                     >
                       <span
@@ -455,8 +455,8 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
 
             {/* Preview AI Hint Section */}
             {showPreview && (
-              <div className="p-4 rounded-2xl bg-[#FAF5FF] border border-[#E9DFFF] space-y-3 animate-in fade-in duration-200">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#756291]">
+              <div className="p-4 rounded-2xl bg-[var(--bg-canvas)] border border-[var(--border-chai)] space-y-3 animate-in fade-in duration-200">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#829477]">
                   <Sparkles className="w-4 h-4" />
                   <span>Preview: What your partner sees if AI Emotional Hints are enabled</span>
                 </div>
@@ -464,15 +464,15 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
                   {hintPreviews.map((hint, idx) => (
                     <div
                       key={idx}
-                      className="p-3 rounded-xl bg-white border border-[#E9DFFF] space-y-1"
+                      className="p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-chai)] space-y-1"
                     >
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-[#817583]">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                         {hint.scenario}
                       </div>
-                      <div className="text-xs font-semibold text-[#403344]">
+                      <div className="text-xs font-semibold text-[var(--text-primary)]">
                         &ldquo;{hint.message}&rdquo;
                       </div>
-                      <div className="text-[11px] text-[#756291]">
+                      <div className="text-[11px] text-[#829477]">
                         Suggested action: {hint.suggestedAction}
                       </div>
                     </div>
@@ -483,28 +483,28 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
           </div>
         </div>
       ) : (
-        <div className="bg-white rounded-[28px] p-6 sm:p-8 border border-[#E9DFFF] shadow-xs text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-[#F3EBF9] text-[#756291] flex items-center justify-center mx-auto">
+        <div className="bg-[var(--bg-card)] rounded-[26px] p-6 sm:p-8 border border-[var(--border-chai)] shadow-xs text-center space-y-3">
+          <div className="w-12 h-12 rounded-2xl bg-[#B9A8C9]/20 text-[var(--text-primary)] flex items-center justify-center mx-auto">
             <ShieldCheck className="w-6 h-6" />
           </div>
-          <h4 className="font-extrabold text-base text-[#403344] font-['Nunito',sans-serif]">
+          <h4 className="font-semibold text-base text-[var(--text-primary)] font-['Fraunces',serif]">
             No active partner connected yet
           </h4>
-          <p className="text-xs text-[#817583] max-w-md mx-auto leading-relaxed">
+          <p className="text-xs text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
             If your partner registers on Baikology as a Partner using your BaiBond code (<strong>{connectionCode}</strong>) or your email, their request will appear right here for your approval.
           </p>
         </div>
       )}
       {/* Review & Revoke AI Insights */}
       {insights.length > 0 && (
-        <div className="bg-white rounded-[28px] p-6 border border-[#E9DFFF] shadow-xs space-y-4">
+        <div className="bg-[var(--bg-card)] rounded-[26px] p-6 border border-[var(--border-chai)] shadow-xs space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div>
-              <h4 className="font-extrabold text-base text-[#403344] font-['Nunito',sans-serif] flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#756291]" />
+              <h4 className="font-semibold text-base text-[var(--text-primary)] font-['Fraunces',serif] flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-[#829477]" />
                 <span>Review Shared AI Insights</span>
               </h4>
-              <p className="text-xs text-[#817583]">
+              <p className="text-xs text-[var(--text-secondary)]">
                 Insights detected from Dear Diary. You can revoke any shared insight to remove it from your partner&apos;s view immediately.
               </p>
             </div>
@@ -514,20 +514,20 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
             {insights.map((ins) => (
               <div
                 key={ins._id}
-                className="p-4 rounded-2xl bg-[#FFFAF5] border border-[#E9DFFF] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="p-4 rounded-2xl bg-[var(--bg-canvas)] border border-[var(--border-chai)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#E9DFFF] text-[#554070]">
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#B9A8C9]/25 text-[var(--text-primary)]">
                       {ins.insightType.replace('_', ' ')}
                     </span>
                     <span
                       className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
                         ins.status === 'shared'
-                          ? 'bg-[#DDF3DE] text-[#2C6336]'
+                          ? 'bg-[#829477]/20 text-[var(--text-primary)] border border-[#829477]/35'
                           : ins.status === 'revoked'
                           ? 'bg-[#FDF4F6] text-[#8C2C4E]'
-                          : 'bg-[#F3EBF9] text-[#756291]'
+                          : 'bg-[#B9A8C9]/20 text-[var(--text-primary)]'
                       }`}
                     >
                       {ins.status === 'shared'
@@ -536,17 +536,17 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
                         ? 'Revoked'
                         : 'Held Private'}
                     </span>
-                    <span className="text-[11px] text-[#817583]">
+                    <span className="text-[11px] text-[var(--text-secondary)]">
                       {new Date(ins.createdAt).toLocaleDateString('en-US', {
                         month: 'short',
                         day: 'numeric',
                       })}
                     </span>
                   </div>
-                  <div className="text-xs font-bold text-[#403344]">
+                  <div className="text-xs font-bold text-[var(--text-primary)]">
                     {ins.partnerNotification}
                   </div>
-                  <div className="text-[11px] text-[#817583]">
+                  <div className="text-[11px] text-[var(--text-secondary)]">
                     Intent: {ins.detectedIntent} {ins.item ? `• Item: ${ins.item}` : ''}
                   </div>
                 </div>
@@ -556,7 +556,7 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
                     type="button"
                     onClick={() => handleRevokeInsight(ins._id)}
                     disabled={actionLoading}
-                    className="px-3.5 py-1.5 rounded-full bg-white hover:bg-[#FDF4F6] text-[#9F1239] border border-[#F2C4D4] text-xs font-bold transition-colors shrink-0 w-fit"
+                    className="px-3.5 py-1.5 rounded-full bg-[var(--bg-card)] hover:bg-[#C77F62]/15 text-[#C77F62] border border-[#C77F62]/40 text-xs font-bold transition-colors shrink-0 w-fit"
                   >
                     Revoke
                   </button>

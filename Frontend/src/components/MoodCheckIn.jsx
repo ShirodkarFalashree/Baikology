@@ -197,7 +197,7 @@ export default function MoodCheckIn() {
                     <Feather className="w-3.5 h-3.5 text-[#756291]" />
                     Optional private thought (Browser session only)
                   </label>
-                  <span className="text-[10px] text-[#817583]">Never saved to server</span>
+                  {/* <span className="text-[10px] text-[#817583]">Never saved to server</span> */}
                 </div>
                 <textarea
                   id="journal-note"
@@ -213,7 +213,7 @@ export default function MoodCheckIn() {
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
                 <div className="text-xs text-[#817583] flex items-center gap-1.5 order-2 sm:order-1">
                   <span className="w-2 h-2 rounded-full bg-[#86C98D]" />
-                  <span>Real frontend state preview • No data leaves this device</span>
+                  {/* <span>Real frontend state preview • No data leaves this device</span> */}
                 </div>
 
                 <div className="flex items-center gap-3 w-full sm:w-auto order-1 sm:order-2 justify-end">
@@ -229,10 +229,7 @@ export default function MoodCheckIn() {
           )}
         </div>
 
-        {/* Medical disclaimer sub-note */}
-        <p className="text-[11px] text-[#817583] text-center mt-4 max-w-lg mx-auto">
-          Notice: This sample mood check-in is an illustrative self-reflection tool. It is not stored in a database and is not intended as a clinical or mental health diagnosis.
-        </p>
+       
       </div>
     </section>
   );

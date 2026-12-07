@@ -452,6 +452,9 @@ export default function PregnancyDashboardPage() {
   const handleLogout = () => {
     localStorage.removeItem('baikology_token');
     localStorage.removeItem('baikology_user');
+    localStorage.removeItem('baikology_diary_messages');
+    localStorage.removeItem('baikology_health_chat_messages');
+    localStorage.removeItem('baikology_tuned_topics');
     navigate('/login');
   };
 
@@ -721,13 +724,6 @@ export default function PregnancyDashboardPage() {
             >
               Change journey
             </button>
-            <button
-              onClick={() => setIsMoodPickerOpen(true)}
-              className="px-4 py-2 rounded-full bg-[#C77F62] hover:bg-[#b56d50] text-white text-xs font-bold shadow-xs hover:shadow transition-all flex items-center gap-1.5 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Log mood</span>
-            </button>
           </div>
         </div>
 
@@ -908,7 +904,7 @@ export default function PregnancyDashboardPage() {
                   <div className="pt-3 border-t border-[var(--border-chai)]/60 text-xs text-[var(--text-secondary)] flex items-center justify-between">
                     <span>This week&apos;s emotional rhythm</span>
                     <span className="text-[11px] bg-[#829477]/15 text-[var(--text-primary)] font-semibold px-2.5 py-0.5 rounded-md border border-[#829477]/30">
-                      🔒 Saved to database
+                      🔒 Saved privately
                     </span>
                   </div>
                 </div>
@@ -1246,14 +1242,12 @@ export default function PregnancyDashboardPage() {
               <div className="lg:col-span-5 bg-[var(--bg-card)] rounded-[28px] p-6 sm:p-8 border border-[var(--border-chai)] shadow-xs space-y-5 flex flex-col justify-between">
                 <div className="space-y-5">
                   <div className="space-y-1">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)] bg-[#829477]/15 border border-[#829477]/30 px-3 py-1 rounded-full inline-block">
-                      Gentle Mood Check-in
-                    </span>
+                    
                     <h3 className="text-2xl font-semibold text-[var(--text-primary)] font-['Fraunces',serif] pt-1">
                       How are you feeling today?
                     </h3>
                     <p className="text-xs text-[var(--text-secondary)]">
-                      Saved securely to your database profile and tracked directly on your calendar.
+                      Saved privately to your space and tracked on your calendar.
                     </p>
                   </div>
 
@@ -1303,8 +1297,7 @@ export default function PregnancyDashboardPage() {
 
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider block">
-                      Optional Private Thought
-                    </label>
+What's the tea ?                    </label>
                     <textarea
                       rows={3}
                       value={moodNote}
@@ -1319,13 +1312,13 @@ export default function PregnancyDashboardPage() {
                   onClick={() => handleSaveMood(todayMood, moodNote)}
                   className="w-full py-3.5 rounded-full bg-[#354B3B] hover:bg-[#2a3c2f] text-[#F7F1E6] font-bold text-sm shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <span>Save to database &amp; mark on calendar</span>
-                  <span className="text-[#E6C879]">✓</span>
+                  <span>Save </span>
                 </button>
               </div>
 
               <div className="lg:col-span-7">
                 <DearDiaryChatbot
+                  userId={user?.id || user?._id || user?.email}
                   userName={userName}
                   todayMood={todayMood}
                   previousMood={previousMood}
@@ -1349,9 +1342,7 @@ export default function PregnancyDashboardPage() {
                     Patterns from your recent mood check-ins and reflections.
                   </p>
                 </div>
-                <span className="text-[10px] font-bold px-3 py-1 rounded-full bg-[#B9A8C9]/20 border border-[#B9A8C9]/40 text-[var(--text-primary)]">
-                  AI ANALYSIS · 7 DAYS
-                </span>
+              
               </div>
 
               {insightsLoading && (
@@ -1575,7 +1566,7 @@ export default function PregnancyDashboardPage() {
                 How are you feeling right now?
               </h3>
               <p className="text-xs text-[var(--text-secondary)]">
-                Tap an emotion to save to your database and display on your calendar.
+                Tap an emotion to log it on your calendar.
               </p>
             </div>
             <div className="space-y-2">

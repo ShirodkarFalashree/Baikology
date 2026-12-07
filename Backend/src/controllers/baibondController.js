@@ -82,7 +82,7 @@ exports.getGirlBaiBondStatus = async (req, res) => {
           email: reqDoc.partnerId?.email || '',
         },
       })),
-      hintPreviews: getHintPreviews(),
+      hintPreviews: getHintPreviews(girl?.name || girl?.questionnaire?.preferredName || null),
     });
   } catch (error) {
     res.status(error.status || 500).json({

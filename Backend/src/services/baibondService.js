@@ -7,6 +7,146 @@ const DISTINCT_INTENT_COOLDOWN_MS = 15 * 1000; // 15 sec anti-burst for distinct
 const DUPLICATE_WINDOW_MS = 10 * 60 * 1000; // 10 min duplicate suppression for identical fingerprint
 const MIN_CONFIDENCE_THRESHOLD = 0.70;
 
+const VALID_INTENT_CODES = new Set([
+  'SWEET_CRAVING',
+  'FOOD_CRAVING',
+  'COMFORT_NEEDED',
+  'STRESS',
+  'SADNESS',
+  'ANXIETY',
+  'FATIGUE',
+  'PERIOD_DISCOMFORT',
+  'PHYSICAL_PAIN',
+  'HAPPY',
+  'LONELINESS',
+]);
+
+/**
+ * Resolves a safe display name from an authenticated user object.
+ * Returns null if no real name is available (never invents or hardcodes a name).
+ */
+function resolveUserDisplayName(user) {
+  if (!user) return null;
+  const raw = (user.name || user.questionnaire?.preferredName || '').trim();
+  if (!raw) return null;
+  const firstWord = raw.split(/\s+/)[0];
+  return firstWord || raw;
+}
+
+/**
+ * Builds a warm, privacy-safe, personalized partner notification using the user's actual name
+ * (or neutral wording if no name is available — never generic "Your girl" / "Your partner").
+ */
+function buildPersonalizedNotification(intentCode, displayName = null, item = null) {
+  const name = displayName && String(displayName).trim() ? String(displayName).trim() : null;
+
+  switch (intentCode) {
+    case 'SWEET_CRAVING': {
+      const treatHint =
+        item && !['something sweet', 'sweet', 'dessert', 'sugar', 'sugary'].includes(item.toLowerCase())
+          ? ` Maybe surprise ${name ? 'her' : 'with'} ${item === 'chocolate' ? 'her favourite chocolate' : `some ${item}`}.`
+          : ' Maybe surprise her with her favourite treat.';
+      return {
+        partnerTitle: 'Sweet Craving Alert',
+        partnerNotification: name
+          ? `${name} is craving something sweet today!${treatHint} 🍫`
+          : `There's a sweet tooth craving today! A little chocolate surprise could brighten the day. 🍫`,
+        suggestedAction: item ? `Surprise with ${item}.` : 'Bring a favourite sweet treat.',
+      };
+    }
+    case 'FOOD_CRAVING': {
+      const food = item || 'a favourite meal';
+      return {
+        partnerTitle: 'Craving Alert',
+        partnerNotification: name
+          ? `${name} is craving ${food} today! Maybe surprise her with her favourite treat. 🥡`
+          : `A craving for ${food} came up today! A thoughtful meal surprise could make the day. 🥡`,
+        suggestedAction: `Surprise with ${food}.`,
+      };
+    }
+    case 'COMFORT_NEEDED':
+      return {
+        partnerTitle: 'Sweet Care Idea',
+        partnerNotification: name
+          ? `${name} could use a little extra warmth and comfort today. A small thoughtful gesture might make her smile. 🌷`
+          : `A little extra warmth and comfort would mean a lot today. 🌷`,
+        suggestedAction: 'Offer warm comfort or a small thoughtful gesture.',
+      };
+    case 'STRESS':
+      return {
+        partnerTitle: 'Care Suggestion',
+        partnerNotification: name
+          ? `${name} seems a little stressed today. Maybe check in on her and remind her to take a breather. 💗`
+          : `Today feels a bit stressful. A gentle check-in and reminder to take a breather could help. 💗`,
+        suggestedAction: 'Check in warmly and listen without rushing to fix everything.',
+      };
+    case 'SADNESS':
+      return {
+        partnerTitle: 'Emotional Wellbeing Hint',
+        partnerNotification: name
+          ? `${name} could use a little extra love today. A thoughtful message might brighten her day. 🌷`
+          : `A little extra love and a thoughtful message could really brighten today. 🌷`,
+        suggestedAction: 'Send a warm, reassuring message.',
+      };
+    case 'ANXIETY':
+      return {
+        partnerTitle: 'Emotional Wellbeing Hint',
+        partnerNotification: name
+          ? `${name} might be feeling a little anxious today. A calm, reassuring check-in could mean a lot. 🤍`
+          : `A calm, reassuring check-in could mean a lot today. 🤍`,
+        suggestedAction: 'Offer calm reassurance and gentle presence.',
+      };
+    case 'FATIGUE':
+      return {
+        partnerTitle: 'Care Suggestion',
+        partnerNotification: name
+          ? `${name} seems low on energy today. Maybe encourage her to rest and take things slowly. 🌸`
+          : `Energy seems low today. Encouraging rest and taking things slowly could help. 🌸`,
+        suggestedAction: 'Encourage rest and help take something off the plate.',
+      };
+    case 'PERIOD_DISCOMFORT':
+      return {
+        partnerTitle: 'Care Suggestion',
+        partnerNotification: name
+          ? `${name} is experiencing some period discomfort. A little patience, warmth and support could mean a lot. 💗`
+          : `Some cycle discomfort came up today. Patience, warmth and support could mean a lot. 💗`,
+        suggestedAction: 'Offer warm comfort, tea, or a heating pad.',
+      };
+    case 'PHYSICAL_PAIN':
+      return {
+        partnerTitle: 'Care Suggestion',
+        partnerNotification: name
+          ? `${name} isn't feeling physically at her best today. A little extra care and comfort could help. 🍵`
+          : `Not feeling physically at 100% today. A little extra care and comfort could help. 🍵`,
+        suggestedAction: 'Check in gently and offer practical comfort.',
+      };
+    case 'LONELINESS':
+      return {
+        partnerTitle: 'Emotional Wellbeing Hint',
+        partnerNotification: name
+          ? `${name} might appreciate some extra attention today. Check in and spend some quality time together. ❤️`
+          : `Some extra attention and quality time together would be appreciated today. ❤️`,
+        suggestedAction: 'Check in warmly and spend quality time together.',
+      };
+    case 'HAPPY':
+      return {
+        partnerTitle: 'Bright Mood Update',
+        partnerNotification: name
+          ? `${name} is feeling happy today! Celebrate the little moments with her. ✨`
+          : `Good energy today! Celebrate the little moments together. ✨`,
+        suggestedAction: 'Celebrate the good mood together.',
+      };
+    default:
+      return {
+        partnerTitle: 'Care Suggestion',
+        partnerNotification: name
+          ? `${name} might appreciate a warm check-in today. 💗`
+          : `A warm check-in could mean a lot today. 💗`,
+        suggestedAction: 'Send a thoughtful check-in.',
+      };
+  }
+}
+
 function parsePeriodDuration(durationStr) {
   if (!durationStr) return 5;
   if (durationStr.includes('1–2') || durationStr.includes('1-2')) return 2;
@@ -142,15 +282,15 @@ function calculateSharedCycleInfo(questionnaire = {}, permissions = {}) {
 }
 
 /**
- * Checks if a message is a joke, hypothetical, or past experience rather than a genuine current desire/state
+ * Checks if a message is a joke, hypothetical, past experience, negated, or third-person statement
  */
-function detectNonActionableNature(text = '') {
-  const lower = text.toLowerCase();
+function detectNonActionableNature(text = '', displayName = null) {
+  const lower = text.toLowerCase().trim();
   if (
     lower.includes('just kidding') ||
-    lower.includes('jk') ||
+    /\bjk\b/.test(lower) ||
     lower.includes('joking') ||
-    lower.includes('lol') && lower.includes('not really')
+    (lower.includes('lol') && lower.includes('not really'))
   ) {
     return 'joke';
   }
@@ -171,171 +311,281 @@ function detectNonActionableNature(text = '') {
   ) {
     return 'past_experience';
   }
+
+  // Negation check (e.g. "I don't want anything sweet", "not craving chocolate", "no desire for cake")
+  if (
+    /\b(don'?t|do not|didn'?t|did not|not|never|no|hardly|neither|wouldn'?t|cannot|can'?t)\s+(?:really\s+)?(?:want|wanna|crave|craving|need|feel like|feeling|like|in the mood for|have any desire for)\b/i.test(
+      lower
+    ) ||
+    /\bnot\s+(?:feeling\s+)?(?:stressed|sad|anxious|lonely|tired|exhausted|happy|in pain)\b/i.test(lower)
+  ) {
+    return 'negated';
+  }
+
+  // Third-person subject check (e.g. "Shravani is craving something sweet", "My friend wants chocolate")
+  // Only block if there is NO first-person pronoun ("I", "I'm", "I've", "me", "my") as the speaker's subject
+  const hasFirstPersonSubject = /\b(i|i'?m|i'?ve|i'?d|i'?ll|me|my|myself)\b/i.test(text);
+  const thirdPersonStart =
+    /^(?:[A-Z][a-z]+|my\s+(?:friend|sister|brother|mom|mother|dad|cousin|roommate|colleague|partner)|she|he|they)\s+(?:is|are|was|were|wants|want|craves|craving|needs|need|feels|feeling|seems|has|had)\b/i.test(
+      text.trim()
+    );
+  if (thirdPersonStart && !hasFirstPersonSubject) {
+    return 'third_person';
+  }
+  // Even if displayName is mentioned in third person without first-person pronouns
+  if (displayName && new RegExp(`^${displayName}\\s+(?:is|wants|craves|feels|needs)\\b`, 'i').test(text.trim()) && !hasFirstPersonSubject) {
+    return 'third_person';
+  }
+
   return 'genuine_current';
 }
 
 /**
- * Local structured insight extractor fallback (used when Groq is unavailable/offline)
+ * Semantic rule-based intent extractor fallback (used when Groq is unavailable/offline)
  */
-function analyzeInsightLocally(userMessage = '') {
+function analyzeInsightLocally(userMessage = '', displayName = null) {
   const raw = (userMessage || '').trim();
   const text = raw.toLowerCase();
 
-  if (raw.length < 12) {
+  if (raw.length < 10) {
     return {
       hasActionableInsight: false,
       statementNature: 'ambiguous',
       insightType: 'none',
+      intentCode: 'NONE',
       detectedIntent: 'Too brief',
       item: null,
       confidence: 0.2,
     };
   }
 
-  const nature = detectNonActionableNature(text);
+  const nature = detectNonActionableNature(raw, displayName);
   if (nature !== 'genuine_current') {
     return {
       hasActionableInsight: false,
       statementNature: nature,
       insightType: 'none',
+      intentCode: 'NONE',
       detectedIntent: `Non-actionable (${nature})`,
       item: null,
-      confidence: 0.3,
+      confidence: 0.25,
     };
   }
 
-  // 1. Explicit wishes (e.g., "I wish someone would bring me flowers")
-  if (
-    text.includes('wish someone') ||
-    text.includes('i wish i had') ||
-    text.includes('would make me so happy') ||
-    text.includes('really want someone to')
-  ) {
-    if (text.includes('flower') || text.includes('bouquet') || text.includes('roses')) {
-      return {
-        hasActionableInsight: true,
-        statementNature: 'genuine_current',
-        insightType: 'explicit_wish',
-        detectedIntent: 'Explicit wish',
-        item: 'flowers',
-        confidence: 0.92,
-        emotionalContext: 'Hoping for a sweet romantic gesture',
-        suggestedAction: 'Surprise her with a small bouquet of flowers.',
-        partnerTitle: 'Sweet Care Idea',
-        partnerNotification: '🌷 Someone might be waiting for flowers! Maybe surprise her with a little bouquet.',
-      };
-    }
+  // 1. SWEET_CRAVING (semantic expressions: craving/wanna/want/need/feel like/could go for/wish I had + sweet/chocolate/dessert/ice cream/cake/sugary...)
+  const sweetItems = [
+    'chocolate', 'ice cream', 'cake', 'brownie', 'brownies', 'dessert', 'cupcake',
+    'donut', 'doughnut', 'cookie', 'cookies', 'pastry', 'mithai', 'gulab jamun',
+    'rasmalai', 'kheer', 'jalebi', 'sweet', 'sweets', 'sugary', 'candy', 'gelato', 'waffle',
+  ];
+  const desireSignal =
+    /\b(crav(?:e|ing)|wanna|want(?:ing)?|need(?:ing)?|wish i had|could (?:really )?go for|feel like(?: eating| having)?|in the mood for|dying for|hungry for|hankering for|sweet tooth)\b/i.test(
+      text
+    );
+  const matchedSweet = sweetItems.find((s) => new RegExp(`\\b${s.replace(/\s+/g, '\\s+')}\\b`, 'i').test(text));
+  if (desireSignal && (matchedSweet || /\bsomething\s+sweet\b|\bsugary\b|\bsweet\s+treat\b/i.test(text))) {
+    const sweetItem = matchedSweet || 'something sweet';
+    const notif = buildPersonalizedNotification('SWEET_CRAVING', displayName, sweetItem);
+    return {
+      hasActionableInsight: true,
+      statementNature: 'genuine_current',
+      insightType: 'craving',
+      intentCode: 'SWEET_CRAVING',
+      detectedIntent: 'SWEET_CRAVING',
+      item: sweetItem,
+      confidence: 0.92,
+      emotionalContext: 'Seeking a sweet comfort treat',
+      ...notif,
+    };
   }
 
-  // 2. Food / Drink / Snack Cravings
+  // 2. FOOD_CRAVING (savory/meal/drink cravings)
   const cravingMatch = text.match(
-    /(?:craving|really want|dying for|in the mood for|want to eat|want some)\s+([a-z\s]{3,32}?)(?:[.,!?]| right now| today| tonight| so bad| that would|$)/i
+    /(?:craving|really want|wanna have|wanna eat|could (?:really )?go for|dying for|in the mood for|feel like eating|feel like having|want to eat|want some|hungry for)\s+(?:some\s+)?([a-z\s]{3,32}?)(?:[.,!?]| right now| today| tonight| so bad| that would|$)/i
   );
   if (cravingMatch && cravingMatch[1]) {
     const item = cravingMatch[1].trim();
-    if (item && !['to cry', 'to sleep', 'attention', 'space', 'a hug'].includes(item)) {
+    if (item && !['to cry', 'to sleep', 'attention', 'space', 'a hug', 'comfort', 'rest'].includes(item)) {
+      const notif = buildPersonalizedNotification('FOOD_CRAVING', displayName, item);
       return {
         hasActionableInsight: true,
         statementNature: 'genuine_current',
         insightType: 'craving',
-        detectedIntent: 'Food or treat craving',
+        intentCode: 'FOOD_CRAVING',
+        detectedIntent: 'FOOD_CRAVING',
         item,
-        confidence: 0.9,
-        emotionalContext: 'Seeking happiness / comfort',
-        suggestedAction: `Surprise her with ${item}.`,
-        partnerTitle: 'Craving Alert',
-        partnerNotification: `🥡 Your girl is craving ${item}! Maybe surprise her with her favourite treat.`,
+        confidence: 0.89,
+        emotionalContext: 'Seeking comfort food',
+        ...notif,
       };
     }
   }
 
-  // Common craving keywords fallback
-  const knownCravings = [
-    'chinese food', 'ice cream', 'chocolate', 'pizza', 'momos', 'boba',
-    'iced coffee', 'brownies', 'pasta', 'sushi', 'biryani', 'pani puri', 'fries',
+  const knownSavoryCravings = [
+    'chinese food', 'pizza', 'momos', 'boba', 'iced coffee', 'coffee',
+    'pasta', 'sushi', 'biryani', 'pani puri', 'fries', 'burger', 'noodles', 'chai', 'tea',
   ];
-  if (text.includes('crav') || text.includes('snack') || text.includes('hungry for')) {
-    const matched = knownCravings.find((k) => text.includes(k));
+  if (desireSignal) {
+    const matched = knownSavoryCravings.find((k) => new RegExp(`\\b${k.replace(/\s+/g, '\\s+')}\\b`, 'i').test(text));
     if (matched) {
+      const notif = buildPersonalizedNotification('FOOD_CRAVING', displayName, matched);
       return {
         hasActionableInsight: true,
         statementNature: 'genuine_current',
         insightType: 'craving',
-        detectedIntent: 'Food craving',
+        intentCode: 'FOOD_CRAVING',
+        detectedIntent: 'FOOD_CRAVING',
         item: matched,
-        confidence: 0.88,
-        emotionalContext: 'Seeking happiness / comfort',
-        suggestedAction: `Surprise her with ${matched}.`,
-        partnerTitle: 'Craving Alert',
-        partnerNotification: `🥡 Your girl is craving ${matched}! Maybe surprise her with her favourite meal.`,
+        confidence: 0.87,
+        emotionalContext: 'Seeking comfort food',
+        ...notif,
       };
     }
   }
 
-  // 3. Lonely / Needs attention
-  if (
-    text.includes('feeling lonely') ||
-    text.includes('feel so alone') ||
-    text.includes('nobody understands') ||
-    text.includes('no one understands') ||
-    text.includes('miss him')
-  ) {
+  // 3. PERIOD_DISCOMFORT
+  if (/\b(period\s+cramps?|cramps?\s+are|menstrual\s+pain|period\s+pain|bloating|period\s+discomfort|bleeding\s+heavy|pms\s+pain)\b/i.test(text)) {
+    const notif = buildPersonalizedNotification('PERIOD_DISCOMFORT', displayName);
     return {
       hasActionableInsight: true,
       statementNature: 'genuine_current',
       insightType: 'need',
-      detectedIntent: 'Needs emotional reassurance & attention',
+      intentCode: 'PERIOD_DISCOMFORT',
+      detectedIntent: 'PERIOD_DISCOMFORT',
+      item: null,
+      confidence: 0.88,
+      emotionalContext: 'Experiencing cycle discomfort',
+      ...notif,
+    };
+  }
+
+  // 4. PHYSICAL_PAIN
+  if (/\b(headache|migraine|back\s+hurts|backache|body\s+ache|stomach\s+hurts|in\s+pain|sore)\b/i.test(text)) {
+    const notif = buildPersonalizedNotification('PHYSICAL_PAIN', displayName);
+    return {
+      hasActionableInsight: true,
+      statementNature: 'genuine_current',
+      insightType: 'need',
+      intentCode: 'PHYSICAL_PAIN',
+      detectedIntent: 'PHYSICAL_PAIN',
+      item: null,
+      confidence: 0.85,
+      emotionalContext: 'Experiencing physical discomfort',
+      ...notif,
+    };
+  }
+
+  // 5. COMFORT_NEEDED / Explicit wish
+  if (
+    /\b(wish someone|need a hug|want a hug|need comfort|be pampered|bring me flowers|bouquet|roses)\b/i.test(text)
+  ) {
+    const notif = buildPersonalizedNotification('COMFORT_NEEDED', displayName);
+    return {
+      hasActionableInsight: true,
+      statementNature: 'genuine_current',
+      insightType: 'need',
+      intentCode: 'COMFORT_NEEDED',
+      detectedIntent: 'COMFORT_NEEDED',
+      item: text.includes('flower') ? 'flowers' : null,
+      confidence: 0.88,
+      emotionalContext: 'Seeking warmth and comfort',
+      ...notif,
+    };
+  }
+
+  // 6. LONELINESS
+  if (/\b(lonely|feel so alone|feeling alone|nobody understands|no one understands|miss him|miss you)\b/i.test(text)) {
+    const notif = buildPersonalizedNotification('LONELINESS', displayName);
+    return {
+      hasActionableInsight: true,
+      statementNature: 'genuine_current',
+      insightType: 'need',
+      intentCode: 'LONELINESS',
+      detectedIntent: 'LONELINESS',
       item: null,
       confidence: 0.88,
       emotionalContext: 'Feeling lonely',
-      suggestedAction: 'Check in warmly and spend quality time together.',
-      partnerTitle: 'Emotional Wellbeing Hint',
-      partnerNotification: '❤️ She might appreciate some extra attention today. Check in and spend some quality time together.',
+      ...notif,
     };
   }
 
-  // 4. Work / Frustrated / Tiring / Overwhelmed
-  if (
-    text.includes('work was so frustrating') ||
-    text.includes('exhausted') ||
-    text.includes('overwhelmed') ||
-    text.includes('irritating') ||
-    text.includes('tiring day') ||
-    text.includes('bad day at work')
-  ) {
+  // 7. ANXIETY
+  if (/\b(anxious|anxiety|panic|panicking|overthinking|nervous|worried sick|spiraling)\b/i.test(text)) {
+    const notif = buildPersonalizedNotification('ANXIETY', displayName);
     return {
       hasActionableInsight: true,
       statementNature: 'genuine_current',
       insightType: 'emotional_state',
-      detectedIntent: 'Frustrated or tired',
+      intentCode: 'ANXIETY',
+      detectedIntent: 'ANXIETY',
+      item: null,
+      confidence: 0.86,
+      emotionalContext: 'Feeling anxious',
+      ...notif,
+    };
+  }
+
+  // 8. STRESS
+  if (/\b(stressed|stressful|overwhelmed|frustrating|burnout|too much on my plate|bad day at work|deadline)\b/i.test(text)) {
+    const notif = buildPersonalizedNotification('STRESS', displayName);
+    return {
+      hasActionableInsight: true,
+      statementNature: 'genuine_current',
+      insightType: 'emotional_state',
+      intentCode: 'STRESS',
+      detectedIntent: 'STRESS',
+      item: null,
+      confidence: 0.86,
+      emotionalContext: 'Feeling stressed or overwhelmed',
+      ...notif,
+    };
+  }
+
+  // 9. SADNESS
+  if (/\b(sad|crying|want to cry|tearful|heartbroken|feeling down|miserable|low today|heavy heart)\b/i.test(text)) {
+    const notif = buildPersonalizedNotification('SADNESS', displayName);
+    return {
+      hasActionableInsight: true,
+      statementNature: 'genuine_current',
+      insightType: 'emotional_state',
+      intentCode: 'SADNESS',
+      detectedIntent: 'SADNESS',
+      item: null,
+      confidence: 0.86,
+      emotionalContext: 'Feeling sad or low',
+      ...notif,
+    };
+  }
+
+  // 10. FATIGUE
+  if (/\b(exhausted|drained|no energy|so tired|worn out|running on empty|tiring day|fatigued)\b/i.test(text)) {
+    const notif = buildPersonalizedNotification('FATIGUE', displayName);
+    return {
+      hasActionableInsight: true,
+      statementNature: 'genuine_current',
+      insightType: 'emotional_state',
+      intentCode: 'FATIGUE',
+      detectedIntent: 'FATIGUE',
       item: null,
       confidence: 0.85,
-      emotionalContext: 'Seeking comfort & calm listening',
-      suggestedAction: 'Offer her comfort, listen without solving, and give her a relaxing evening.',
-      partnerTitle: 'Care Suggestion',
-      partnerNotification: '☕ She seems to have had a tiring day. Maybe offer her some comfort and listen.',
+      emotionalContext: 'Low on energy',
+      ...notif,
     };
   }
 
-  // 5. Happy / Excited
-  if (
-    text.includes('really happy') ||
-    text.includes('so happy') ||
-    text.includes('got the job') ||
-    text.includes('amazing news') ||
-    text.includes('best day')
-  ) {
+  // 11. HAPPY
+  if (/\b(really happy|so happy|feeling happy|got the job|amazing news|best day|excited|over the moon|feeling great)\b/i.test(text)) {
+    const notif = buildPersonalizedNotification('HAPPY', displayName);
     return {
       hasActionableInsight: true,
       statementNature: 'genuine_current',
       insightType: 'emotional_state',
-      detectedIntent: 'Celebrating good energy',
+      intentCode: 'HAPPY',
+      detectedIntent: 'HAPPY',
       item: null,
-      confidence: 0.84,
+      confidence: 0.85,
       emotionalContext: 'Positive & excited',
-      suggestedAction: 'Celebrate the little things together and ask how her day went.',
-      partnerTitle: 'Bright Mood Update',
-      partnerNotification: "✨ She's having a good day! Celebrate the little things together.",
+      ...notif,
     };
   }
 
@@ -343,6 +593,7 @@ function analyzeInsightLocally(userMessage = '') {
     hasActionableInsight: false,
     statementNature: 'ambiguous',
     insightType: 'none',
+    intentCode: 'NONE',
     detectedIntent: 'No clear actionable insight',
     item: null,
     confidence: 0.35,
@@ -351,56 +602,74 @@ function analyzeInsightLocally(userMessage = '') {
 
 /**
  * Structured Background AI Intelligence Layer (runs separately from Dear Diary reply).
- * Extracts emotional states, cravings, preferences, needs, and explicit wishes.
+ * Performs semantic intent classification and formats personalized, privacy-safe notifications.
  */
-async function analyzeDiaryConversationInsight(userMessage = '', chatHistory = []) {
+async function analyzeDiaryConversationInsight(userMessage = '', chatHistory = [], displayName = null) {
   const trimmed = (userMessage || '').trim();
-  if (trimmed.length < 12) {
+  if (trimmed.length < 10) {
     return {
       hasActionableInsight: false,
       statementNature: 'ambiguous',
       insightType: 'none',
+      intentCode: 'NONE',
       detectedIntent: 'Too short',
       item: null,
       confidence: 0.1,
     };
   }
 
+  // Pre-screen non-actionable statements (negations, jokes, hypotheticals, third-person statements)
+  const preNature = detectNonActionableNature(trimmed, displayName);
+  if (preNature !== 'genuine_current') {
+    return {
+      hasActionableInsight: false,
+      statementNature: preNature,
+      insightType: 'none',
+      intentCode: 'NONE',
+      detectedIntent: `Non-actionable (${preNature})`,
+      item: null,
+      confidence: 0.2,
+    };
+  }
+
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
-    return analyzeInsightLocally(trimmed);
+    return analyzeInsightLocally(trimmed, displayName);
   }
 
   const model = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
-  const systemPrompt = `You are Baikology's background BaiBond intelligence layer.
-Analyze the girl's diary message and extract actionable, privacy-safe partner insights ONLY when clearly warranted.
+  const systemPrompt = `You are Baikology's semantic intent classifier for BaiBond.
+Understand conversational language, slang, spelling variations, and sentence meaning — NOT just exact keywords.
 
-CATEGORIES TO EXTRACT:
-1. "emotional_state": Happy, sad, frustrated, lonely, stressed, excited, overwhelmed.
-2. "craving": Food, drinks, snacks, or treats she genuinely desires right now (e.g., "Chinese food", "iced coffee").
-3. "preference": Things she expresses she likes, enjoys, or wants.
-4. "need": Emotional support, attention, comfort, space, encouragement.
-5. "explicit_wish": Things she explicitly wishes for that would make her happy (e.g., "flowers").
+CANONICAL INTENT CODES:
+- "SWEET_CRAVING": Desiring sweets/dessert right now (e.g., "I really wanna have something sweet", "I want chocolate", "could really go for ice cream", "I want cake", "need something sugary").
+- "FOOD_CRAVING": Desiring savory food, meals, or drinks right now (e.g., "craving momos", "wanna eat pizza").
+- "COMFORT_NEEDED": Seeking warmth, hugs, pampering, or a thoughtful gesture (e.g., "wish someone would bring me flowers").
+- "STRESS": Feeling stressed, overwhelmed, pressured, or frustrated.
+- "SADNESS": Feeling sad, down, tearful, or heartbroken.
+- "ANXIETY": Feeling anxious, nervous, worried, or overthinking.
+- "FATIGUE": Feeling exhausted, drained, or low on energy.
+- "PERIOD_DISCOMFORT": Experiencing period cramps, bloating, or cycle discomfort.
+- "PHYSICAL_PAIN": Experiencing headache, body ache, or physical pain.
+- "LONELINESS": Feeling lonely, alone, or needing connection.
+- "HAPPY": Feeling happy, excited, or celebrating good news.
+- "NONE": Neutral, negated, third-person, hypothetical, joke, or past experience.
 
-CRITICAL FILTERING RULES:
-- Distinguish genuine current feelings/cravings/needs/wishes from hypothetical statements ("imagine if...", "what if..."), jokes ("lol jk", "just kidding"), sarcasm, or past experiences ("last year..."). If it is hypothetical, a joke, a past experience, or completely neutral/ambiguous ("hey", "ok", "what should I do"), set "hasActionableInsight": false and "confidence" <= 0.4.
-- Clear emotional statements like "I am so stressed about tomorrow", "Work was so frustrating today", "I've been feeling lonely lately", or "I'm really happy today!" ARE genuine current emotional states and SHOULD have "hasActionableInsight": true with confidence >= 0.80.
-- NEVER expose her raw diary quote, names of people, private medical symptoms, or sensitive details in "partnerNotification".
-- NEVER make medical/psychological diagnoses or assume menstruation caused the mood.
-- Write "partnerNotification" as a warm, short, actionable message with 1 natural emoji (e.g., "🥡 Your girl is craving Chinese food! Maybe surprise her with her favourite meal.").
+CRITICAL CONTEXT RULES:
+1. NEGATIONS MUST NOT TRIGGER: "I don't want anything sweet" or "not craving chocolate" -> "hasActionableInsight": false, "intentCode": "NONE", "statementNature": "negated".
+2. THIRD-PERSON MUST NOT TRIGGER: "Shravani is craving something sweet" (talking about someone else in third person rather than first person "I/me/my") -> "hasActionableInsight": false, "intentCode": "NONE", "statementNature": "third_person".
+3. Do NOT classify every mention of chocolate/food as a craving — check if the speaker actually desires it right now.
+4. Distinguish genuine current states from jokes, hypotheticals, or past experiences.
 
 Respond ONLY with valid JSON:
 {
   "hasActionableInsight": boolean,
-  "statementNature": "genuine_current" | "hypothetical" | "joke" | "past_experience" | "ambiguous",
+  "statementNature": "genuine_current" | "negated" | "third_person" | "hypothetical" | "joke" | "past_experience" | "ambiguous",
   "insightType": "emotional_state" | "craving" | "preference" | "need" | "explicit_wish" | "none",
-  "detectedIntent": "short label e.g. Food craving",
-  "item": "specific item like Chinese food or flowers, or null",
+  "intentCode": "SWEET_CRAVING" | "FOOD_CRAVING" | "COMFORT_NEEDED" | "STRESS" | "SADNESS" | "ANXIETY" | "FATIGUE" | "PERIOD_DISCOMFORT" | "PHYSICAL_PAIN" | "LONELINESS" | "HAPPY" | "NONE",
+  "item": "specific item like chocolate or Chinese food, or null",
   "confidence": number between 0 and 1,
-  "emotionalContext": "short context e.g. Seeking happiness / comfort",
-  "suggestedAction": "actionable partner suggestion",
-  "partnerTitle": "Craving Alert" | "Emotional Wellbeing Hint" | "Care Suggestion" | "Sweet Care Idea" | "Bright Mood Update",
-  "partnerNotification": "privacy-safe partner notification text"
+  "emotionalContext": "short privacy-safe summary"
 }`;
 
   try {
@@ -422,8 +691,8 @@ Respond ONLY with valid JSON:
             { role: 'system', content: systemPrompt },
             { role: 'user', content: trimmed.slice(0, 900) },
           ],
-          temperature: 0.2,
-          max_tokens: 300,
+          temperature: 0.15,
+          max_tokens: 260,
           response_format: { type: 'json_object' },
         }),
       });
@@ -432,23 +701,39 @@ Respond ONLY with valid JSON:
     }
 
     if (!response.ok) {
-      return analyzeInsightLocally(trimmed);
+      return analyzeInsightLocally(trimmed, displayName);
     }
 
     const data = await response.json();
     const rawContent = data?.choices?.[0]?.message?.content;
     if (!rawContent) {
-      return analyzeInsightLocally(trimmed);
+      return analyzeInsightLocally(trimmed, displayName);
     }
 
     const parsed = JSON.parse(rawContent);
     if (!parsed || typeof parsed.hasActionableInsight !== 'boolean') {
-      return analyzeInsightLocally(trimmed);
+      return analyzeInsightLocally(trimmed, displayName);
     }
 
-    return parsed;
+    const intentCode = VALID_INTENT_CODES.has(parsed.intentCode) ? parsed.intentCode : 'NONE';
+    if (!parsed.hasActionableInsight || intentCode === 'NONE' || parsed.statementNature !== 'genuine_current') {
+      return {
+        ...parsed,
+        hasActionableInsight: false,
+        intentCode: 'NONE',
+        detectedIntent: parsed.detectedIntent || 'No actionable insight',
+      };
+    }
+
+    const notif = buildPersonalizedNotification(intentCode, displayName, parsed.item || null);
+    return {
+      ...parsed,
+      intentCode,
+      detectedIntent: intentCode,
+      ...notif,
+    };
   } catch (err) {
-    return analyzeInsightLocally(trimmed);
+    return analyzeInsightLocally(trimmed, displayName);
   }
 }
 
@@ -462,7 +747,8 @@ async function processDearDiaryForBaiBond(girlUser, userMessage, chatHistory = [
   try {
     if (!girlUser || (girlUser.role && girlUser.role !== 'girl')) return null;
 
-    const analysis = await analyzeDiaryConversationInsight(userMessage, chatHistory);
+    const displayName = resolveUserDisplayName(girlUser);
+    const analysis = await analyzeDiaryConversationInsight(userMessage, chatHistory, displayName);
 
     if (
       !analysis?.hasActionableInsight ||
@@ -474,11 +760,12 @@ async function processDearDiaryForBaiBond(girlUser, userMessage, chatHistory = [
       return null;
     }
 
-    const fingerprint = `${analysis.insightType}:${(analysis.item || analysis.detectedIntent || 'general')
+    const intentKey = (analysis.intentCode || analysis.detectedIntent || analysis.insightType || 'general')
       .toLowerCase()
-      .trim()}`;
+      .trim();
+    const fingerprint = `${analysis.insightType}:${intentKey}`;
 
-    // Duplicate detection within 24h window
+    // Duplicate detection within cooldown window
     const duplicateCutoff = new Date(Date.now() - DUPLICATE_WINDOW_MS);
     const existingDuplicate = await BaiBondInsight.findOne({
       girlId: girlUser._id,
@@ -498,7 +785,7 @@ async function processDearDiaryForBaiBond(girlUser, userMessage, chatHistory = [
 
     // Only notify partner if she has an active connection AND explicitly enabled AI hints
     let canNotifyPartner = Boolean(connection && connection.permissions?.shareAIHints);
-    const currentEmotionKey = analysis.item || analysis.detectedIntent || analysis.insightType;
+    const currentEmotionKey = analysis.intentCode || analysis.detectedIntent || analysis.insightType;
 
     if (canNotifyPartner && connection.lastHintSentAt) {
       const elapsed = Date.now() - new Date(connection.lastHintSentAt).getTime();
@@ -562,25 +849,28 @@ async function processDearDiaryForBaiBond(girlUser, userMessage, chatHistory = [
 /**
  * Generates sample preview hints for the girl before she enables sharing
  */
-function getHintPreviews() {
+function getHintPreviews(displayName = null) {
+  const sweetPreview = buildPersonalizedNotification('SWEET_CRAVING', displayName, 'chocolate');
+  const comfortPreview = buildPersonalizedNotification('COMFORT_NEEDED', displayName);
+  const stressPreview = buildPersonalizedNotification('STRESS', displayName);
   return [
     {
-      scenario: 'When you mention a food craving (e.g. Chinese food)',
-      title: 'Craving Alert',
-      message: '🥡 Your girl is craving Chinese food! Maybe surprise her with her favourite meal.',
-      suggestedAction: 'Surprise her with Chinese food.',
+      scenario: 'When you mention a sweet craving (e.g. chocolate)',
+      title: sweetPreview.partnerTitle,
+      message: sweetPreview.partnerNotification,
+      suggestedAction: sweetPreview.suggestedAction,
     },
     {
-      scenario: 'When you express a wish (e.g. wishing for flowers)',
-      title: 'Sweet Care Idea',
-      message: '🌷 Someone might be waiting for flowers! Maybe surprise her with a little bouquet.',
-      suggestedAction: 'Bring her a small bouquet of flowers.',
+      scenario: 'When you express needing comfort or a thoughtful gesture',
+      title: comfortPreview.partnerTitle,
+      message: comfortPreview.partnerNotification,
+      suggestedAction: comfortPreview.suggestedAction,
     },
     {
-      scenario: 'When you feel lonely or overwhelmed',
-      title: 'Emotional Wellbeing Hint',
-      message: '❤️ She might appreciate some extra attention today. Check in and spend some quality time together.',
-      suggestedAction: 'Listen warmly without rushing to solve everything.',
+      scenario: 'When you feel stressed or overwhelmed',
+      title: stressPreview.partnerTitle,
+      message: stressPreview.partnerNotification,
+      suggestedAction: stressPreview.suggestedAction,
     },
   ];
 }
@@ -654,6 +944,8 @@ async function syncCycleNotificationsForPartner(girlUser, connection) {
 
     if (connection.lastCycleNotifiedKey === notifyKey) return;
 
+    const displayName = resolveUserDisplayName(girlUser);
+
     if (
       connection.permissions?.sharePeriodDate &&
       typeof cycleInfo.daysUntilNextPeriod === 'number' &&
@@ -664,10 +956,14 @@ async function syncCycleNotificationsForPartner(girlUser, connection) {
         connectionId: connection._id,
         type: 'upcoming_period_reminder',
         title: 'Upcoming Cycle Reminder',
-        message: `Her next cycle is expected in about ${cycleInfo.daysUntilNextPeriod} day${
-          cycleInfo.daysUntilNextPeriod === 1 ? '' : 's'
-        }. Extra care and comfort can help.`,
-        suggestedAction: 'Keep things cozy and surprise her with her favourite snack.',
+        message: displayName
+          ? `${displayName}'s next cycle is expected in about ${cycleInfo.daysUntilNextPeriod} day${
+              cycleInfo.daysUntilNextPeriod === 1 ? '' : 's'
+            }. Extra care and comfort can help.`
+          : `The next cycle is expected in about ${cycleInfo.daysUntilNextPeriod} day${
+              cycleInfo.daysUntilNextPeriod === 1 ? '' : 's'
+            }. Extra care and comfort can help.`,
+        suggestedAction: 'Keep things cozy and surprise with a favourite snack.',
       });
     } else if (connection.permissions?.shareCycle && cycleInfo.phaseName) {
       const prevPhase = (connection.lastCycleNotifiedKey || '').split(':')[1];
@@ -677,7 +973,9 @@ async function syncCycleNotificationsForPartner(girlUser, connection) {
           connectionId: connection._id,
           type: 'cycle_phase_update',
           title: 'Cycle Phase Update',
-          message: `She is entering her ${cycleInfo.phaseName}. ${cycleInfo.simpleExplanation}`,
+          message: displayName
+            ? `${displayName} is entering ${cycleInfo.phaseName}. ${cycleInfo.simpleExplanation}`
+            : `Entering ${cycleInfo.phaseName}. ${cycleInfo.simpleExplanation}`,
           suggestedAction: 'Check your support guide for gentle ways to show up today.',
         });
       }
@@ -693,6 +991,9 @@ async function syncCycleNotificationsForPartner(girlUser, connection) {
 
 module.exports = {
   calculateSharedCycleInfo,
+  resolveUserDisplayName,
+  buildPersonalizedNotification,
+  analyzeInsightLocally,
   analyzeDiaryConversationInsight,
   classifyDiaryEmotionForPartner: analyzeDiaryConversationInsight,
   processDearDiaryForBaiBond,

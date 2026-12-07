@@ -24,6 +24,7 @@ import {
 } from '../api/auth';
 
 export default function DearDiaryChatbot({
+  userId = null,
   userName = 'lovely',
   todayMood = null,
   previousMood = null,
@@ -33,30 +34,54 @@ export default function DearDiaryChatbot({
   const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
-  const messagesEndRef = useRef(null);
+  const messagesContainerRef = useRef(null);
   const inputRef = useRef(null);
 
   const token = localStorage.getItem('baikology_token');
 
-  // Load initial diary messages from DB / localStorage
+  // Scope localStorage cache strictly per authenticated user so accounts never share chat history
+  let resolvedUserKey = userId;
+  if (!resolvedUserKey) {
+    try {
+      const storedUser = JSON.parse(localStorage.getItem('baikology_user') || '{}');
+      resolvedUserKey = storedUser?.id || storedUser?._id || storedUser?.email || null;
+    } catch {
+      resolvedUserKey = null;
+    }
+  }
+  const diaryCacheKey = resolvedUserKey ? `baikology_diary_messages_${resolvedUserKey}` : null;
+
+  // Load initial diary messages from DB / user-scoped cache
   useEffect(() => {
     let isMounted = true;
 
+    // Remove legacy shared cache key so previous user's messages never leak
+    localStorage.removeItem('baikology_diary_messages');
+
     async function loadMessages() {
-      // 1. Try local cache first for instant UI response
-      const cached = localStorage.getItem('baikology_diary_messages');
-      if (cached) {
-        try {
-          const parsed = JSON.parse(cached);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setMessages(parsed);
+      let hasUserCachedMsgs = false;
+
+      // 1. Try user-scoped local cache first for instant UI response
+      if (diaryCacheKey) {
+        const cached = localStorage.getItem(diaryCacheKey);
+        if (cached) {
+          try {
+            const parsed = JSON.parse(cached);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              hasUserCachedMsgs = true;
+              if (isMounted) setMessages(parsed);
+            }
+          } catch (e) {
+            console.error('Failed to parse cached diary messages:', e);
           }
-        } catch (e) {
-          console.error('Failed to parse cached diary messages:', e);
         }
       }
 
-      // 2. Fetch from database if user is logged in
+      if (!hasUserCachedMsgs && isMounted) {
+        setMessages([]);
+      }
+
+      // 2. Fetch from database if user is logged in (authoritative per-user source)
       if (token) {
         try {
           const res = await getDiaryMessages(token);
@@ -64,9 +89,24 @@ export default function DearDiaryChatbot({
             const dbMsgs = res.data.diaryMessages;
             if (dbMsgs.length > 0) {
               setMessages(dbMsgs);
-              localStorage.setItem('baikology_diary_messages', JSON.stringify(dbMsgs));
+              if (diaryCacheKey) {
+                localStorage.setItem(diaryCacheKey, JSON.stringify(dbMsgs));
+              }
               return;
             }
+            // User has 0 messages in DB: seed a fresh greeting for THIS user only
+            const initialGreeting = {
+              id: 'init-greeting',
+              sender: 'ai',
+              text: generateMoodGreeting(userName, todayMood, cycleAnalysis),
+              moodContext: todayMood?.label || 'Calm',
+              timestamp: new Date().toISOString(),
+            };
+            setMessages([initialGreeting]);
+            if (diaryCacheKey) {
+              localStorage.setItem(diaryCacheKey, JSON.stringify([initialGreeting]));
+            }
+            return;
           }
         } catch (err) {
           console.error('Could not fetch diary from server:', err);
@@ -74,19 +114,18 @@ export default function DearDiaryChatbot({
       }
 
       // 3. Fallback: if no messages exist yet, seed initial greeting
-      if (isMounted) {
-        setMessages((prev) => {
-          if (prev.length > 0) return prev;
-          const initialGreeting = {
-            id: 'init-greeting',
-            sender: 'ai',
-            text: generateMoodGreeting(userName, todayMood, cycleAnalysis),
-            moodContext: todayMood?.label || 'Calm',
-            timestamp: new Date().toISOString(),
-          };
-          localStorage.setItem('baikology_diary_messages', JSON.stringify([initialGreeting]));
-          return [initialGreeting];
-        });
+      if (isMounted && !hasUserCachedMsgs) {
+        const initialGreeting = {
+          id: 'init-greeting',
+          sender: 'ai',
+          text: generateMoodGreeting(userName, todayMood, cycleAnalysis),
+          moodContext: todayMood?.label || 'Calm',
+          timestamp: new Date().toISOString(),
+        };
+        setMessages([initialGreeting]);
+        if (diaryCacheKey) {
+          localStorage.setItem(diaryCacheKey, JSON.stringify([initialGreeting]));
+        }
       }
     }
 
@@ -95,7 +134,7 @@ export default function DearDiaryChatbot({
     return () => {
       isMounted = false;
     };
-  }, [userName, token]);
+  }, [userName, token, diaryCacheKey]);
 
   // Track mood transitions (e.g. from Happy -> Sad or Sad -> Happy)
   const lastAcknowledgedMoodRef = useRef(todayMood?.label);
@@ -127,7 +166,9 @@ export default function DearDiaryChatbot({
 
       setMessages((prev) => {
         const updated = [...prev, shiftMsg];
-        localStorage.setItem('baikology_diary_messages', JSON.stringify(updated));
+        if (diaryCacheKey) {
+          localStorage.setItem(diaryCacheKey, JSON.stringify(updated));
+        }
         return updated;
       });
 
@@ -142,9 +183,12 @@ export default function DearDiaryChatbot({
     lastAcknowledgedMoodRef.current = todayMood.label;
   }, [todayMood?.label, userName, cycleAnalysis, token]);
 
-  // Auto-scroll to bottom of messages
+  // Auto-scroll only inside the chat message container (never scroll the outer page)
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const container = messagesContainerRef.current;
+    if (container) {
+      container.scrollTop = container.scrollHeight;
+    }
   }, [messages, isTyping]);
 
   const handleSendMessage = async (textToSend = null) => {
@@ -162,7 +206,9 @@ export default function DearDiaryChatbot({
     // Append user message immediately
     const updatedMessages = [...messages, userMsg];
     setMessages(updatedMessages);
-    localStorage.setItem('baikology_diary_messages', JSON.stringify(updatedMessages));
+    if (diaryCacheKey) {
+      localStorage.setItem(diaryCacheKey, JSON.stringify(updatedMessages));
+    }
     setInputText('');
     setIsTyping(true);
 
@@ -190,7 +236,9 @@ export default function DearDiaryChatbot({
 
           const allMsgs = response.data.diaryMessages || [...updatedMessages, aiMsg];
           setMessages(allMsgs);
-          localStorage.setItem('baikology_diary_messages', JSON.stringify(allMsgs));
+          if (diaryCacheKey) {
+            localStorage.setItem(diaryCacheKey, JSON.stringify(allMsgs));
+          }
           setIsTyping(false);
           return;
         }
@@ -220,7 +268,9 @@ export default function DearDiaryChatbot({
 
       setMessages((prev) => {
         const next = [...prev, aiMsg];
-        localStorage.setItem('baikology_diary_messages', JSON.stringify(next));
+        if (diaryCacheKey) {
+          localStorage.setItem(diaryCacheKey, JSON.stringify(next));
+        }
         return next;
       });
       setIsTyping(false);
@@ -250,7 +300,9 @@ export default function DearDiaryChatbot({
         timestamp: new Date().toISOString(),
       };
       setMessages([freshGreeting]);
-      localStorage.setItem('baikology_diary_messages', JSON.stringify([freshGreeting]));
+      if (diaryCacheKey) {
+        localStorage.setItem(diaryCacheKey, JSON.stringify([freshGreeting]));
+      }
 
       if (token) {
         try {
@@ -294,10 +346,7 @@ export default function DearDiaryChatbot({
               <h3 className="font-semibold text-base text-[var(--text-primary)] font-['Fraunces',serif]">
                 Dear Diary AI
               </h3>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#B9A8C9]/20 text-[var(--text-primary)] border border-[#B9A8C9]/40 flex items-center gap-1 font-['Plus_Jakarta_Sans',sans-serif]">
-                <Sparkles className="w-2.5 h-2.5 text-[#829477]" />
-                Gemini AI
-              </span>
+             
             </div>
             <p className="text-[11px] text-[var(--text-secondary)]">
               Your AI best friend • Zero judgment, just real talk
@@ -333,7 +382,10 @@ export default function DearDiaryChatbot({
       </div>
 
       {/* Messages Scroll Area */}
-      <div className="flex-1 overflow-y-auto py-3.5 space-y-3 pr-1 text-xs sm:text-sm">
+      <div
+        ref={messagesContainerRef}
+        className="flex-1 overflow-y-auto py-3.5 space-y-3 pr-1 text-xs sm:text-sm"
+      >
         {messages.map((msg, index) => {
           const isUser = msg.sender === 'user';
           return (
@@ -399,8 +451,7 @@ export default function DearDiaryChatbot({
           </div>
         )}
 
-        <div ref={messagesEndRef} />
-      </div>
+        </div>
 
       {/* Quick Prompts Chips */}
       <div className="pt-2 pb-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
@@ -439,9 +490,7 @@ export default function DearDiaryChatbot({
             <Send className="w-3.5 h-3.5 text-[#E6C879]" />
           </button>
         </div>
-        <p className="text-[10px] text-center text-[var(--text-secondary)] mt-1.5">
-          🔒 Private to you • Saved securely to your account profile
-        </p>
+       
       </div>
     </div>
   );

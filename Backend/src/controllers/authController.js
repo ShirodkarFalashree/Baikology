@@ -449,10 +449,21 @@ exports.saveQuestionnaire = async (req, res) => {
       });
     }
 
-    // Save all questionnaire answers along with timestamp
+    // Save updated questionnaire answers along with timestamp
+    const prevQ = user.questionnaire || {};
     user.questionnaire = {
-      ...(user.questionnaire || {}),
-      ...req.body,
+      ...(prevQ.preferredName ? { preferredName: prevQ.preferredName } : {}),
+      ...(prevQ.periodUpdatedAt ? { periodUpdatedAt: prevQ.periodUpdatedAt } : {}),
+      startedMenstruating: req.body.startedMenstruating || '',
+      lastPeriodDate: req.body.lastPeriodDate || '',
+      cycleRegularity: req.body.cycleRegularity || '',
+      periodDuration: req.body.periodDuration || '',
+      flowIntensity: req.body.flowIntensity || '',
+      periodSymptoms: Array.isArray(req.body.periodSymptoms) ? req.body.periodSymptoms : [],
+      moodChanges: Array.isArray(req.body.moodChanges) ? req.body.moodChanges : [],
+      diagnosedConditions: Array.isArray(req.body.diagnosedConditions) ? req.body.diagnosedConditions : [],
+      hormonalMedication: req.body.hormonalMedication || '',
+      goalsBaikologyHelp: Array.isArray(req.body.goalsBaikologyHelp) ? req.body.goalsBaikologyHelp : [],
       completedAt: new Date(),
     };
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Heart,
   ShieldCheck,
@@ -45,34 +45,44 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
   const [notifPermission, setNotifPermission] = useState(() => getWebNotificationPermission());
 
   const token = localStorage.getItem('baikology_token');
+  const onPendingCountChangeRef = useRef(onPendingCountChange);
 
-  const fetchStatus = useCallback(async () => {
-    if (!token) return;
-    setLoading(true);
-    setError('');
-    const [res, insightsRes] = await Promise.all([
-      getGirlBaiBondStatus(token),
-      getBaiBondInsights(token),
-    ]);
-    setLoading(false);
+  useEffect(() => {
+    onPendingCountChangeRef.current = onPendingCountChange;
+  }, [onPendingCountChange]);
 
-    if (!res.success) {
-      setError(res.message || 'Unable to load BaiBond settings.');
-      return;
-    }
+  const fetchStatus = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!token) return;
+      if (!silent) {
+        setLoading(true); 
+      }
+      setError('');
+      const [res, insightsRes] = await Promise.all([
+        getGirlBaiBondStatus(token),
+        getBaiBondInsights(token),
+      ]);
+      setLoading(false);
 
-    setConnectionCode(res.data?.connectionCode || '');
-    setActiveConnection(res.data?.activeConnection || null);
-    const pending = res.data?.pendingRequests || [];
-    setPendingRequests(pending);
-    setHintPreviews(res.data?.hintPreviews || []);
-    if (insightsRes.success) {
-      setInsights(insightsRes.data?.insights || []);
-    }
-    if (onPendingCountChange) {
-      onPendingCountChange(pending.length);
-    }
-  }, [token, onPendingCountChange]);
+      if (!res.success) {
+        setError(res.message || 'Unable to load BaiBond settings.');
+        return;
+      }
+
+      setConnectionCode(res.data?.connectionCode || '');
+      setActiveConnection(res.data?.activeConnection || null);
+      const pending = res.data?.pendingRequests || [];
+      setPendingRequests(pending);
+      setHintPreviews(res.data?.hintPreviews || []);
+      if (insightsRes.success) {
+        setInsights(insightsRes.data?.insights || []);
+      }
+      if (onPendingCountChangeRef.current) {
+        onPendingCountChangeRef.current(pending.length);
+      }
+    },
+    [token]
+  );
 
   useEffect(() => {
     fetchStatus();
@@ -98,7 +108,7 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
     }
 
     setStatusMessage(res.data?.message || 'Partner connected! All sharing permissions start OFF.');
-    await fetchStatus();
+    await fetchStatus({ silent: true });
   };
 
   const handleReject = async (connectionId) => {
@@ -113,7 +123,7 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
     }
 
     setStatusMessage('Connection request declined.');
-    await fetchStatus();
+    await fetchStatus({ silent: true });
   };
 
   const handleDisconnect = async () => {
@@ -129,7 +139,7 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
     }
 
     setStatusMessage('Partner disconnected. Sharing has stopped immediately.');
-    await fetchStatus();
+    await fetchStatus({ silent: true });
   };
 
   const handleTogglePermission = async (key) => {
@@ -222,8 +232,7 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
   ];
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
-      {/* Header Banner */}
+<div className="space-y-6">      {/* Header Banner */}
       <div className="bg-[var(--bg-card)] rounded-[28px] p-6 sm:p-8 border border-[var(--border-chai)] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#829477]/15 text-[var(--text-primary)] text-[11px] font-bold border border-[#829477]/35 font-['Plus_Jakarta_Sans',sans-serif]">
@@ -406,14 +415,7 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
                   Toggle each item independently. Changes take effect immediately.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowPreview((prev) => !prev)}
-                className="px-3 py-1.5 rounded-full bg-[var(--bg-canvas)] hover:border-[#829477] text-[var(--text-primary)] text-xs font-bold border border-[var(--border-chai)] flex items-center gap-1.5 transition-colors"
-              >
-                <Eye className="w-3.5 h-3.5" />
-                <span>{showPreview ? 'Hide hint preview' : 'Preview AI hint'}</span>
-              </button>
+            
             </div>
 
             <div className="space-y-3">
@@ -453,33 +455,7 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
               })}
             </div>
 
-            {/* Preview AI Hint Section */}
-            {showPreview && (
-              <div className="p-4 rounded-2xl bg-[var(--bg-canvas)] border border-[var(--border-chai)] space-y-3 animate-in fade-in duration-200">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#829477]">
-                  <Sparkles className="w-4 h-4" />
-                  <span>Preview: What your partner sees if AI Emotional Hints are enabled</span>
-                </div>
-                <div className="space-y-2">
-                  {hintPreviews.map((hint, idx) => (
-                    <div
-                      key={idx}
-                      className="p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-chai)] space-y-1"
-                    >
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                        {hint.scenario}
-                      </div>
-                      <div className="text-xs font-semibold text-[var(--text-primary)]">
-                        &ldquo;{hint.message}&rdquo;
-                      </div>
-                      <div className="text-[11px] text-[#829477]">
-                        Suggested action: {hint.suggestedAction}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+           
           </div>
         </div>
       ) : (
@@ -495,77 +471,7 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
           </p>
         </div>
       )}
-      {/* Review & Revoke AI Insights */}
-      {insights.length > 0 && (
-        <div className="bg-[var(--bg-card)] rounded-[26px] p-6 border border-[var(--border-chai)] shadow-xs space-y-4">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <div>
-              <h4 className="font-semibold text-base text-[var(--text-primary)] font-['Fraunces',serif] flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#829477]" />
-                <span>Review Shared AI Insights</span>
-              </h4>
-              <p className="text-xs text-[var(--text-secondary)]">
-                Insights detected from Dear Diary. You can revoke any shared insight to remove it from your partner&apos;s view immediately.
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-2.5">
-            {insights.map((ins) => (
-              <div
-                key={ins._id}
-                className="p-4 rounded-2xl bg-[var(--bg-canvas)] border border-[var(--border-chai)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#B9A8C9]/25 text-[var(--text-primary)]">
-                      {ins.insightType.replace('_', ' ')}
-                    </span>
-                    <span
-                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
-                        ins.status === 'shared'
-                          ? 'bg-[#829477]/20 text-[var(--text-primary)] border border-[#829477]/35'
-                          : ins.status === 'revoked'
-                          ? 'bg-[#FDF4F6] text-[#8C2C4E]'
-                          : 'bg-[#B9A8C9]/20 text-[var(--text-primary)]'
-                      }`}
-                    >
-                      {ins.status === 'shared'
-                        ? 'Shared with Partner'
-                        : ins.status === 'revoked'
-                        ? 'Revoked'
-                        : 'Held Private'}
-                    </span>
-                    <span className="text-[11px] text-[var(--text-secondary)]">
-                      {new Date(ins.createdAt).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                      })}
-                    </span>
-                  </div>
-                  <div className="text-xs font-bold text-[var(--text-primary)]">
-                    {ins.partnerNotification}
-                  </div>
-                  <div className="text-[11px] text-[var(--text-secondary)]">
-                    Intent: {ins.detectedIntent} {ins.item ? `• Item: ${ins.item}` : ''}
-                  </div>
-                </div>
-
-                {ins.status === 'shared' && (
-                  <button
-                    type="button"
-                    onClick={() => handleRevokeInsight(ins._id)}
-                    disabled={actionLoading}
-                    className="px-3.5 py-1.5 rounded-full bg-[var(--bg-card)] hover:bg-[#C77F62]/15 text-[#C77F62] border border-[#C77F62]/40 text-xs font-bold transition-colors shrink-0 w-fit"
-                  >
-                    Revoke
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+     
     </div>
   );
 }

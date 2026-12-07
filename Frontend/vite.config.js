@@ -12,15 +12,20 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
 
-      includeAssets: ['favicon.ico'],
+      includeAssets: [
+        'favicon/favicon.ico',
+        'favicon/apple-touch-icon.png',
+        'favicon/favicon-32x32.png',
+        'favicon/favicon-16x16.png',
+      ],
 
       manifest: {
         name: 'Baikology',
         short_name: 'Baikology',
-        description: 'Your personal wellness companion.',
+        description: "The Science of being 'her'.",
 
-        theme_color: '#F8DDE8',
-        background_color: '#FFF8FA',
+        theme_color: '#354B3B',
+        background_color: '#F7F1E6',
 
         display: 'standalone',
         orientation: 'portrait',
@@ -28,12 +33,12 @@ export default defineConfig({
 
         icons: [
           {
-            src: '/pwa-192x192.png',
+            src: '/favicon/android-chrome-192x192.png',
             sizes: '192x192',
             type: 'image/png'
           },
           {
-            src: '/pwa-512x512.png',
+            src: '/favicon/android-chrome-512x512.png',
             sizes: '512x512',
             type: 'image/png'
           }

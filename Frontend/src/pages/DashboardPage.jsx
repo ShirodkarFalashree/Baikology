@@ -95,7 +95,7 @@ export default function DashboardPage({ initialTab = 'home' }) {
   const location = useLocation();
   const { tab: paramTab } = useParams();
   const { isDark, toggleTheme } = useTheme();
-  
+
 
   // Helper to determine active tab from route / URL
   const getTabFromRoute = useCallback(() => {
@@ -120,7 +120,7 @@ export default function DashboardPage({ initialTab = 'home' }) {
   const [isLoading, setIsLoading] = useState(true);
   const [user, setUser] = useState(null);
 
-const userLifeStage = getLifeStageId(user?.age);
+  const userLifeStage = getLifeStageId(user?.age);
   const [activeTab, setActiveTab] = useState(getTabFromRoute);
 
   // Sync tab with URL changes
@@ -150,9 +150,9 @@ const userLifeStage = getLifeStageId(user?.age);
   const [moodLogs, setMoodLogs] = useState([]);
   const [moodNote, setMoodNote] = useState('');
   const [quickLogCell, setQuickLogCell] = useState(null);
- const [moodInsights, setMoodInsights] = useState(null);
-const [insightsLoading, setInsightsLoading] = useState(false);
-const [insightsError, setInsightsError] = useState('');
+  const [moodInsights, setMoodInsights] = useState(null);
+  const [insightsLoading, setInsightsLoading] = useState(false);
+  const [insightsError, setInsightsError] = useState('');
   // Calendar month state
   const [calendarViewDate, setCalendarViewDate] = useState(new Date());
   const [selectedCalendarCell, setSelectedCalendarCell] = useState(null);
@@ -247,50 +247,50 @@ const [insightsError, setInsightsError] = useState('');
     loadDashboardUser();
   }, [navigate]);
   useEffect(() => {
-  if (isLoading) return;
+    if (isLoading) return;
 
-  let cancelled = false;
+    let cancelled = false;
 
-  const loadMoodInsights = async () => {
-    const token = localStorage.getItem('baikology_token');
+    const loadMoodInsights = async () => {
+      const token = localStorage.getItem('baikology_token');
 
-    if (!token) return;
+      if (!token) return;
 
-    setInsightsLoading(true);
-    setInsightsError('');
+      setInsightsLoading(true);
+      setInsightsError('');
 
-    try {
-      const response = await getMoodInsights(token);
-      console.log('MOOD INSIGHTS RESPONSE:', response);
-console.log('MOOD INSIGHTS DATA:', response?.data);
+      try {
+        const response = await getMoodInsights(token);
+        console.log('MOOD INSIGHTS RESPONSE:', response);
+        console.log('MOOD INSIGHTS DATA:', response?.data);
 
-      if (cancelled) return;
+        if (cancelled) return;
 
-      if (response.success && response.data) {
-        setMoodInsights(response?.data?.data || response?.data || null);
-        //console.log('SAVED INSIGHTS:', response.data);
-      } else {
-        setInsightsError(
-          response.message || 'Unable to load mood insights.'
-        );
+        if (response.success && response.data) {
+          setMoodInsights(response?.data?.data || response?.data || null);
+          //console.log('SAVED INSIGHTS:', response.data);
+        } else {
+          setInsightsError(
+            response.message || 'Unable to load mood insights.'
+          );
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setInsightsError('Mood insights are temporarily unavailable.');
+        }
+      } finally {
+        if (!cancelled) {
+          setInsightsLoading(false);
+        }
       }
-    } catch (error) {
-      if (!cancelled) {
-        setInsightsError('Mood insights are temporarily unavailable.');
-      }
-    } finally {
-      if (!cancelled) {
-        setInsightsLoading(false);
-      }
-    }
-  };
+    };
 
-  loadMoodInsights();
+    loadMoodInsights();
 
-  return () => {
-    cancelled = true;
-  };
-}, [isLoading, moodLogs]);
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoading, moodLogs]);
 
   // Poll BaiBond notifications for partner connection requests
   useEffect(() => {
@@ -502,8 +502,8 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
     Array.isArray(q.moodChanges) && q.moodChanges.length > 0
       ? q.moodChanges
       : Array.isArray(q.emotionalChanges)
-      ? q.emotionalChanges
-      : [];
+        ? q.emotionalChanges
+        : [];
   const sleepPattern = q.sleepPattern || '7–8 hours';
   const physicalActivity = q.physicalActivity || 'Moderately active';
   const diagnosedConditions = Array.isArray(q.diagnosedConditions) ? q.diagnosedConditions : [];
@@ -537,11 +537,10 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col md:flex-row selection:bg-[#C77F62]/25 transition-colors duration-200">
       {/* ================= SIDEBAR NAVIGATION (Deep Tulsi / Deep Forest) ================= */}
       <aside
-        className={`w-full md:w-64 flex flex-col shrink-0 p-5 justify-between border-r transition-colors duration-200 ${
-          isDark
+        className={`w-full md:w-64 flex flex-col shrink-0 p-5 justify-between border-r transition-colors duration-200 ${isDark
             ? 'bg-[#18231D] border-[#455448] text-[#F7F1E6]'
             : 'bg-[#354B3B] border-[#2A3C2F] text-[#F7F1E6]'
-        }`}
+          }`}
       >
         <div className="space-y-6">
           {/* Baikology Botanical Logo */}
@@ -565,11 +564,10 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
           <nav className="space-y-1.5 pt-2">
             <button
               onClick={() => handleTabChange('home')}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
-                activeTab === 'home'
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${activeTab === 'home'
                   ? 'bg-[#F7F1E6]/18 text-[#F7F1E6] shadow-xs'
                   : 'text-[#C4CBBE] hover:bg-[#F7F1E6]/10 hover:text-[#F7F1E6]'
-              }`}
+                }`}
             >
               <Home className="w-4 h-4 text-[#E6C879]" />
               <span>Home</span>
@@ -577,11 +575,10 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
 
             <button
               onClick={() => handleTabChange('cycle')}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
-                activeTab === 'cycle'
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${activeTab === 'cycle'
                   ? 'bg-[#F7F1E6]/18 text-[#F7F1E6] shadow-xs'
                   : 'text-[#C4CBBE] hover:bg-[#F7F1E6]/10 hover:text-[#F7F1E6]'
-              }`}
+                }`}
             >
               <Calendar className="w-4 h-4 text-[#E6C879]" />
               <span>My Cycle</span>
@@ -589,11 +586,10 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
 
             <button
               onClick={() => handleTabChange('mood')}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
-                activeTab === 'mood'
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${activeTab === 'mood'
                   ? 'bg-[#F7F1E6]/18 text-[#F7F1E6] shadow-xs'
                   : 'text-[#C4CBBE] hover:bg-[#F7F1E6]/10 hover:text-[#F7F1E6]'
-              }`}
+                }`}
             >
               <Smile className="w-4 h-4 text-[#B9A8C9]" />
               <span>Mood Check-in</span>
@@ -601,11 +597,10 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
 
             <button
               onClick={() => handleTabChange('learn')}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
-                activeTab === 'learn'
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${activeTab === 'learn'
                   ? 'bg-[#F7F1E6]/18 text-[#F7F1E6] shadow-xs'
                   : 'text-[#C4CBBE] hover:bg-[#F7F1E6]/10 hover:text-[#F7F1E6]'
-              }`}
+                }`}
             >
               <BookOpen className="w-4 h-4 text-[#829477]" />
               <span>Learn & Articles</span>
@@ -621,11 +616,10 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
                   setBaibondLiveBanner(null);
                 }
               }}
-              className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
-                activeTab === 'baibond'
+              className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${activeTab === 'baibond'
                   ? 'bg-[#F7F1E6]/18 text-[#F7F1E6] shadow-xs'
                   : 'text-[#C4CBBE] hover:bg-[#F7F1E6]/10 hover:text-[#F7F1E6]'
-              }`}
+                }`}
             >
               <span className="flex items-center gap-3">
                 <Heart className="w-4 h-4 text-[#D99578]" />
@@ -640,11 +634,10 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
 
             <button
               onClick={() => handleTabChange('settings')}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
-                activeTab === 'settings'
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${activeTab === 'settings'
                   ? 'bg-[#F7F1E6]/18 text-[#F7F1E6] shadow-xs'
                   : 'text-[#C4CBBE] hover:bg-[#F7F1E6]/10 hover:text-[#F7F1E6]'
-              }`}
+                }`}
             >
               <Settings className="w-4 h-4 text-[#C4CBBE]" />
               <span>Profile & Preferences</span>
@@ -716,11 +709,10 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
               type="button"
               onClick={toggleTheme}
               title={isDark ? 'Switch to Ghar Cream (Light)' : 'Switch to Forest Night (Dark)'}
-              className={`px-3 py-2 rounded-full border text-xs font-bold flex items-center gap-1.5 transition-all ${
-                isDark
+              className={`px-3 py-2 rounded-full border text-xs font-bold flex items-center gap-1.5 transition-all ${isDark
                   ? 'bg-[#2B3A30] border-[#455448] text-[#E6C879] hover:bg-[#354B3B]'
                   : 'bg-[#354B3B] border-[#354B3B] text-[#F7F1E6] hover:bg-[#293B2E]'
-              }`}
+                }`}
             >
               {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
               <span>{isDark ? 'Light' : 'Dark'}</span>
@@ -739,358 +731,357 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
         {activeTab === 'home' && (() => {
           const weekDays = getCurrentWeekDays(moodLogs, todayMood);
           return (
-          <div className="space-y-6 animate-in fade-in duration-200">
-            {/* 1. Top Hero Row: Circular Life-Stage Portrait + Greeting & Phase Callout + Encouraging Quote */}
-            <div className="rounded-[28px] bg-[var(--bg-card)]/70 border border-[var(--border-chai)] p-6 sm:p-8 relative overflow-hidden">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-                {/* Left: Organic Abstract Age-Based Portrait with Phase Pill */}
-                <div className="lg:col-span-4 flex justify-center">
-                  <div className="relative w-56 h-56 sm:w-64 sm:h-64 lg:w-72 lg:h-72 flex items-center justify-center">
-                    {/* Soft organic abstract backdrop */}
-                    <div
-                      className="absolute inset-4 bg-gradient-to-br from-[#B9A8C9]/30 via-[#C77F62]/18 to-[#829477]/22 pointer-events-none"
-                      style={{ borderRadius: '62% 38% 54% 46% / 44% 58% 42% 56%' }}
-                      aria-hidden="true"
-                    />
-                    <svg
-                      className="absolute -left-2 bottom-6 w-24 h-24 text-[#829477]/45 pointer-events-none"
-                      viewBox="0 0 100 100"
-                      fill="none"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M20 82C26 52 46 32 76 22C68 50 48 72 20 82Z"
-                        fill="currentColor"
+            <div className="space-y-6 animate-in fade-in duration-200">
+              {/* 1. Top Hero Row: Circular Life-Stage Portrait + Greeting & Phase Callout + Encouraging Quote */}
+              <div className="rounded-[28px] bg-[var(--bg-card)]/70 border border-[var(--border-chai)] p-6 sm:p-8 relative overflow-hidden">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                  {/* Left: Organic Abstract Age-Based Portrait with Phase Pill */}
+                  <div className="lg:col-span-4 flex justify-center">
+                    <div className="relative w-56 h-56 sm:w-64 sm:h-64 lg:w-72 lg:h-72 flex items-center justify-center">
+                      {/* Soft organic abstract backdrop */}
+                      <div
+                        className="absolute inset-4 bg-gradient-to-br from-[#B9A8C9]/30 via-[#C77F62]/18 to-[#829477]/22 pointer-events-none"
+                        style={{ borderRadius: '62% 38% 54% 46% / 44% 58% 42% 56%' }}
+                        aria-hidden="true"
                       />
-                    </svg>
-                    <img
-                      src={lifeStageImage.src}
-                      alt={lifeStageImage.alt}
-                      className="relative z-10 w-full h-full object-contain drop-shadow-[0_12px_22px_rgba(0,0,0,0.14)]"
-                    />
-                    <div className="absolute bottom-2 right-2 z-20 px-3 py-1 rounded-full bg-[var(--bg-card)]/95 border border-[var(--border-chai)] shadow-xs flex items-center gap-1.5 text-[11px] font-bold text-[var(--text-primary)]">
-                      <span className="w-2 h-2 rounded-full bg-[#B9A8C9]" />
-                      <span className="truncate max-w-[130px]">{cycleAnalysis.phaseName}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Center: Greeting, Phase Badge & Warm Phase Callout Card */}
-                <div className="lg:col-span-5 space-y-3 text-center lg:text-left">
-                  <div>
-                    <h2 className="text-2xl sm:text-3xl font-semibold text-[var(--text-primary)] font-['Fraunces',serif] tracking-tight">
-                      {timeGreeting}, {userName}! ☀️
-                    </h2>
-                    <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#B9A8C9]/20 border border-[#B9A8C9]/35 text-xs font-semibold text-[var(--text-primary)]">
-                      <span>✨ You&apos;re in your</span>
-                      <span className="font-bold">{cycleAnalysis.phaseName}</span>
-                      <span>· Day {cycleAnalysis.cycleDay}</span>
-                    </div>
-                  </div>
-
-                  <div className="rounded-[22px] bg-[#C77F62]/10 border border-[#C77F62]/25 p-5 text-left space-y-3">
-                    <div>
-                      <h3 className="text-base font-bold text-[var(--text-primary)] font-['Fraunces',serif]">
-                        You&apos;re in your {cycleAnalysis.phaseName}!
-                      </h3>
-                      <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed mt-1">
-                        {cycleAnalysis.phaseDescription}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <button
-                        onClick={() => handleTabChange('cycle')}
-                        className="px-4 py-2 rounded-full bg-[#354B3B] hover:bg-[#2a3c2f] text-[#F7F1E6] text-xs font-semibold transition-all shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
+                      <svg
+                        className="absolute -left-2 bottom-6 w-24 h-24 text-[#829477]/45 pointer-events-none"
+                        viewBox="0 0 100 100"
+                        fill="none"
+                        aria-hidden="true"
                       >
-                        <span>Explore Tips</span>
-                        <ArrowRight className="w-3.5 h-3.5 text-[#E6C879]" />
-                      </button>
-                      <span className="text-[11px] text-[var(--text-secondary)] font-semibold bg-[var(--bg-card)]/80 px-3 py-1.5 rounded-full border border-[var(--border-chai)]">
-                        Next period: {cycleAnalysis.nextPeriodDateFormatted} (~{cycleAnalysis.daysUntilNextPeriod}d)
-                      </span>
+                        <path
+                          d="M20 82C26 52 46 32 76 22C68 50 48 72 20 82Z"
+                          fill="currentColor"
+                        />
+                      </svg>
+                      <img
+                        src={lifeStageImage.src}
+                        alt={lifeStageImage.alt}
+                        className="relative z-10 w-full h-full object-contain drop-shadow-[0_12px_22px_rgba(0,0,0,0.14)]"
+                      />
+                      <div className="absolute bottom-2 right-2 z-20 px-3 py-1 rounded-full bg-[var(--bg-card)]/95 border border-[var(--border-chai)] shadow-xs flex items-center gap-1.5 text-[11px] font-bold text-[var(--text-primary)]">
+                        <span className="w-2 h-2 rounded-full bg-[#B9A8C9]" />
+                        <span className="truncate max-w-[130px]">{cycleAnalysis.phaseName}</span>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                {/* Right: Warm Quote + Botanical Accent */}
-                <div className="lg:col-span-3 hidden lg:flex flex-col items-end justify-center text-right pr-2 space-y-2">
-                  <p className="font-['Fraunces',serif] italic text-xl leading-relaxed text-[var(--text-secondary)]">
-                    Soft heart.
-                    <br />
-                    Strong mind.
-                    <br />
-                    Healthy you. ♡
-                  </p>
-                  <span className="text-xs font-semibold text-[#829477] tracking-wide">
-                    🌿 {lifeStageImage.label}
-                  </span>
+                  {/* Center: Greeting, Phase Badge & Warm Phase Callout Card */}
+                  <div className="lg:col-span-5 space-y-3 text-center lg:text-left">
+                    <div>
+                      <h2 className="text-2xl sm:text-3xl font-semibold text-[var(--text-primary)] font-['Fraunces',serif] tracking-tight">
+                        {timeGreeting}, {userName}! ☀️
+                      </h2>
+                      <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#B9A8C9]/20 border border-[#B9A8C9]/35 text-xs font-semibold text-[var(--text-primary)]">
+                        <span>✨ You&apos;re in your</span>
+                        <span className="font-bold">{cycleAnalysis.phaseName}</span>
+                        <span>· Day {cycleAnalysis.cycleDay}</span>
+                      </div>
+                    </div>
+
+                    <div className="rounded-[22px] bg-[#C77F62]/10 border border-[#C77F62]/25 p-5 text-left space-y-3">
+                      <div>
+                        <h3 className="text-base font-bold text-[var(--text-primary)] font-['Fraunces',serif]">
+                          You&apos;re in your {cycleAnalysis.phaseName}!
+                        </h3>
+                        <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed mt-1">
+                          {cycleAnalysis.phaseDescription}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <button
+                          onClick={() => handleTabChange('cycle')}
+                          className="px-4 py-2 rounded-full bg-[#354B3B] hover:bg-[#2a3c2f] text-[#F7F1E6] text-xs font-semibold transition-all shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <span>Explore Tips</span>
+                          <ArrowRight className="w-3.5 h-3.5 text-[#E6C879]" />
+                        </button>
+                        <span className="text-[11px] text-[var(--text-secondary)] font-semibold bg-[var(--bg-card)]/80 px-3 py-1.5 rounded-full border border-[var(--border-chai)]">
+                          Next period: {cycleAnalysis.nextPeriodDateFormatted} (~{cycleAnalysis.daysUntilNextPeriod}d)
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right: Warm Quote + Botanical Accent */}
+                  <div className="lg:col-span-3 hidden lg:flex flex-col items-end justify-center text-right pr-2 space-y-2">
+                    <p className="font-['Fraunces',serif] italic text-xl leading-relaxed text-[var(--text-secondary)]">
+                      Soft heart.
+                      <br />
+                      Strong mind.
+                      <br />
+                      Healthy you. ♡
+                    </p>
+                    <span className="text-xs font-semibold text-[#829477] tracking-wide">
+                      🌿 {lifeStageImage.label}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {/* 2. Middle Row: Your Mood Today + Mood Calendar */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-              {/* Left: Your Mood Today (lg:col-span-6) */}
-              <div className="lg:col-span-6 bg-[var(--bg-card)] rounded-[26px] p-6 border border-[var(--border-chai)] shadow-xs flex flex-col justify-between space-y-4">
-                <div>
-                  <div className="flex items-center justify-between mb-4">
+              {/* 2. Middle Row: Your Mood Today + Mood Calendar */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                {/* Left: Your Mood Today (lg:col-span-6) */}
+                <div className="lg:col-span-6 bg-[var(--bg-card)] rounded-[26px] p-6 border border-[var(--border-chai)] shadow-xs flex flex-col justify-between space-y-4">
+                  <div>
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-2">
+                        <span className="text-lg select-none">{todayMood.emoji}</span>
+                        <span className="text-sm font-bold text-[var(--text-primary)]">
+                          Your Mood Today
+                        </span>
+                      </div>
+                      <button
+                        onClick={() => setIsMoodPickerOpen(true)}
+                        className="text-xs font-bold text-[#354B3B] dark:text-[#E6C879] hover:underline flex items-center gap-1 cursor-pointer"
+                      >
+                        <Edit3 className="w-3 h-3" />
+                        Change
+                      </button>
+                    </div>
+
+                    {/* Active Mood Highlight */}
+                    <div className="flex items-center justify-between gap-4 py-3">
+                      <div>
+                        <h3 className="text-3xl font-semibold text-[var(--text-primary)] font-['Fraunces',serif]">
+                          {todayMood.label}
+                        </h3>
+                        <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1">
+                          {todayMood.desc}
+                        </p>
+                      </div>
+                      <div
+                        className="w-20 h-20 rounded-full flex items-center justify-center text-4xl shrink-0 border"
+                        style={{
+                          backgroundColor: todayMood.color,
+                          borderColor: todayMood.textColor + '33',
+                        }}
+                      >
+                        {todayMood.emoji}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-[var(--border-chai)]/60 text-xs text-[var(--text-secondary)] flex items-center justify-between">
+                    <span>Synced with Dear Diary &amp; Mood Check-in</span>
+                    <button
+                      onClick={() => handleTabChange('mood')}
+                      className="text-xs font-bold text-[#354B3B] dark:text-[#E6C879] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>Open Mood Check-in</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Right: Mood Calendar 7-Day Week Strip (lg:col-span-6) */}
+                <div className="lg:col-span-6 bg-[var(--bg-card)] rounded-[26px] p-6 border border-[var(--border-chai)] shadow-xs flex flex-col justify-between space-y-5">
+                  <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="text-lg select-none">{todayMood.emoji}</span>
+                      <Calendar className="w-4 h-4 text-[#829477]" />
                       <span className="text-sm font-bold text-[var(--text-primary)]">
-                        Your Mood Today
+                        Mood Calendar
                       </span>
                     </div>
                     <button
-                      onClick={() => setIsMoodPickerOpen(true)}
-                      className="text-xs font-bold text-[#354B3B] dark:text-[#E6C879] hover:underline flex items-center gap-1 cursor-pointer"
+                      onClick={() => handleTabChange('mood')}
+                      className="text-xs font-bold text-[var(--text-primary)] hover:text-[#354B3B] dark:hover:text-[#E6C879] flex items-center gap-1 cursor-pointer"
                     >
-                      <Edit3 className="w-3 h-3" />
-                      Change
+                      <span>View All</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
 
-                  {/* Active Mood Highlight */}
-                  <div className="flex items-center justify-between gap-4 py-3">
-                    <div>
-                      <h3 className="text-3xl font-semibold text-[var(--text-primary)] font-['Fraunces',serif]">
-                        {todayMood.label}
-                      </h3>
-                      <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1">
-                        {todayMood.desc}
-                      </p>
-                    </div>
-                    <div
-                      className="w-20 h-20 rounded-full flex items-center justify-center text-4xl shrink-0 border"
-                      style={{
-                        backgroundColor: todayMood.color,
-                        borderColor: todayMood.textColor + '33',
-                      }}
-                    >
-                      {todayMood.emoji}
-                    </div>
+                  <div className="grid grid-cols-7 gap-2 text-center py-2">
+                    {weekDays.map((day) => (
+                      <div
+                        key={day.dateKey}
+                        className="flex flex-col items-center gap-2.5"
+                      >
+                        <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                          {day.label}
+                        </span>
+                        <div
+                          className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition-all ${day.isToday
+                              ? 'bg-[#354B3B] text-[#F7F1E6] shadow-xs'
+                              : 'text-[var(--text-primary)]'
+                            }`}
+                        >
+                          {day.dayNumber}
+                        </div>
+                        <div
+                          title={day.moodLabel ? `${day.label}: ${day.moodLabel}` : 'No mood logged'}
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-base border border-[var(--border-chai)]/60"
+                          style={{
+                            backgroundColor: day.color || 'transparent',
+                          }}
+                        >
+                          {day.emoji || <span className="w-1.5 h-1.5 rounded-full bg-[var(--border-chai)]" />}
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                </div>
 
-                <div className="pt-3 border-t border-[var(--border-chai)]/60 text-xs text-[var(--text-secondary)] flex items-center justify-between">
-                  <span>Synced with Dear Diary &amp; Mood Check-in</span>
-                  <button
-                    onClick={() => handleTabChange('mood')}
-                    className="text-xs font-bold text-[#354B3B] dark:text-[#E6C879] hover:underline inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <span>Open Mood Check-in</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </button>
+                  <div className="pt-3 border-t border-[var(--border-chai)]/60 text-xs text-[var(--text-secondary)] flex items-center justify-between">
+                    <span>This week&apos;s emotional rhythm</span>
+                    <span className="text-[11px] bg-[#829477]/15 text-[var(--text-primary)] font-semibold px-2.5 py-0.5 rounded-md border border-[#829477]/30">
+                      🔒 Saved privately
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              {/* Right: Mood Calendar 7-Day Week Strip (lg:col-span-6) */}
-              <div className="lg:col-span-6 bg-[var(--bg-card)] rounded-[26px] p-6 border border-[var(--border-chai)] shadow-xs flex flex-col justify-between space-y-5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-[#829477]" />
-                    <span className="text-sm font-bold text-[var(--text-primary)]">
-                      Mood Calendar
-                    </span>
+              {/* 3. Bottom Row: Explore Baikology (3 Cards) + Your Well-Being Matters Card */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                <div className="lg:col-span-8 space-y-4">
+                  <div className="flex items-center gap-4">
+                    <h3 className="text-xl sm:text-2xl font-semibold text-[var(--text-primary)] font-['Fraunces',serif] shrink-0">
+                      Explore Baikology
+                    </h3>
+                    <div className="h-px bg-[var(--border-chai)] flex-1" />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <button
+                      onClick={() => handleTabChange('cycle')}
+                      className="text-left bg-[var(--bg-card)] rounded-[22px] p-5 border border-[var(--border-chai)] hover:border-[#C77F62] transition-all group cursor-pointer flex flex-col justify-between gap-4"
+                    >
+                      <div className="space-y-3">
+                        <div className="w-11 h-11 rounded-2xl bg-[#C77F62]/15 border border-[#C77F62]/30 flex items-center justify-center">
+                          <Droplet className="w-5 h-5 text-[#C77F62]" />
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-base text-[var(--text-primary)]">BaiBody</h4>
+                          <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
+                            Cycle tracking &amp; physical wellness
+                          </p>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text-primary)] group-hover:text-[#C77F62]">
+                        <span>Explore</span>
+                        <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                      </span>
+                    </button>
+
+                    <button
+                      onClick={() => handleTabChange('mood')}
+                      className="text-left bg-[var(--bg-card)] rounded-[22px] p-5 border border-[var(--border-chai)] hover:border-[#B9A8C9] transition-all group cursor-pointer flex flex-col justify-between gap-4"
+                    >
+                      <div className="space-y-3">
+                        <div className="w-11 h-11 rounded-2xl bg-[#B9A8C9]/20 border border-[#B9A8C9]/40 flex items-center justify-center">
+                          <Heart className="w-5 h-5 text-[#B9A8C9]" />
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-base text-[var(--text-primary)]">BaiMind</h4>
+                          <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
+                            Mood tracking &amp; emotional wellness
+                          </p>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text-primary)] group-hover:text-[#829477]">
+                        <span>Explore</span>
+                        <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                      </span>
+                    </button>
+
+                    <button
+                      onClick={() => handleTabChange('mood')}
+                      className="text-left bg-[var(--bg-card)] rounded-[22px] p-5 border border-[var(--border-chai)] hover:border-[#829477] transition-all group cursor-pointer flex flex-col justify-between gap-4"
+                    >
+                      <div className="space-y-3">
+                        <div className="w-11 h-11 rounded-2xl bg-[#E6C879]/20 border border-[#E6C879]/40 flex items-center justify-center">
+                          <BookOpen className="w-5 h-5 text-[#C77F62]" />
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-base text-[var(--text-primary)]">Dear Diary</h4>
+                          <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
+                            A private space to express yourself
+                          </p>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text-primary)] group-hover:text-[#829477]">
+                        <span>Explore</span>
+                        <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Right: Deep Tulsi Well-Being Card */}
+                <div className="lg:col-span-4 rounded-[24px] p-6 bg-[#354B3B] text-[#F7F1E6] border border-[#2A3C2F] flex flex-col justify-between gap-5 relative overflow-hidden">
+                  <div className="space-y-2 relative z-10">
+                    <h3 className="text-2xl font-semibold font-['Fraunces',serif] leading-snug">
+                      Your well-being
+                      <br />
+                      matters.
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#C4CBBE]">
+                      Take a deep breath. You&apos;ve got this. ♡
+                    </p>
                   </div>
                   <button
-                    onClick={() => handleTabChange('mood')}
-                    className="text-xs font-bold text-[var(--text-primary)] hover:text-[#354B3B] dark:hover:text-[#E6C879] flex items-center gap-1 cursor-pointer"
+                    onClick={() => handleTabChange('learn')}
+                    className="relative z-10 self-start px-4 py-2.5 rounded-full bg-[#F7F1E6] hover:bg-[#EFE6D5] text-[#493C35] text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
-                    <span>View All</span>
+                    <span>Explore Resources</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
+              </div>
 
-                <div className="grid grid-cols-7 gap-2 text-center py-2">
-                  {weekDays.map((day) => (
-                    <div
-                      key={day.dateKey}
-                      className="flex flex-col items-center gap-2.5"
-                    >
-                      <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
-                        {day.label}
-                      </span>
-                      <div
-                        className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
-                          day.isToday
-                            ? 'bg-[#354B3B] text-[#F7F1E6] shadow-xs'
-                            : 'text-[var(--text-primary)]'
-                        }`}
-                      >
-                        {day.dayNumber}
-                      </div>
-                      <div
-                        title={day.moodLabel ? `${day.label}: ${day.moodLabel}` : 'No mood logged'}
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-base border border-[var(--border-chai)]/60"
-                        style={{
-                          backgroundColor: day.color || 'transparent',
-                        }}
-                      >
-                        {day.emoji || <span className="w-1.5 h-1.5 rounded-full bg-[var(--border-chai)]" />}
-                      </div>
-                    </div>
-                  ))}
+              {/* 4 Quick Stat Tiles */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E9DFFF] shadow-xs">
+                  <div className="text-[11px] font-bold text-[#817583] uppercase tracking-wider">
+                    Next period
+                  </div>
+                  <div className="text-xl sm:text-2xl font-extrabold text-[#403344] font-['Nunito',sans-serif] mt-1">
+                    ~{cycleAnalysis.daysUntilNextPeriod} days
+                  </div>
+                  <div className="text-[11px] text-[#756291] font-medium mt-0.5 truncate">
+                    {cycleAnalysis.nextPeriodDateFormatted}
+                  </div>
                 </div>
 
-                <div className="pt-3 border-t border-[var(--border-chai)]/60 text-xs text-[var(--text-secondary)] flex items-center justify-between">
-                  <span>This week&apos;s emotional rhythm</span>
-                  <span className="text-[11px] bg-[#829477]/15 text-[var(--text-primary)] font-semibold px-2.5 py-0.5 rounded-md border border-[#829477]/30">
-                    🔒 Saved privately
-                  </span>
+                <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E9DFFF] shadow-xs">
+                  <div className="text-[11px] font-bold text-[#817583] uppercase tracking-wider">
+                    Cycle rhythm
+                  </div>
+                  <div className="text-xl sm:text-2xl font-extrabold text-[#403344] font-['Nunito',sans-serif] mt-1">
+                    {cycleAnalysis.cycleLength} days
+                  </div>
+                  <div className="text-[11px] text-[#756291] font-medium mt-0.5">
+                    Bleed: ~{cycleAnalysis.bleedDuration} days
+                  </div>
+                </div>
+
+                <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E9DFFF] shadow-xs">
+                  <div className="text-[11px] font-bold text-[#817583] uppercase tracking-wider">
+                    Symptoms noted
+                  </div>
+                  <div className="text-xl sm:text-2xl font-extrabold text-[#403344] font-['Nunito',sans-serif] mt-1">
+                    {periodSymptoms.length > 0 ? `${periodSymptoms.length} noted` : 'Gentle'}
+                  </div>
+                  <div className="text-[11px] text-[#756291] font-medium mt-0.5">
+                    Cramps: {crampIntensity}
+                  </div>
+                </div>
+
+                <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E9DFFF] shadow-xs">
+                  <div className="text-[11px] font-bold text-[#817583] uppercase tracking-wider">
+                    Flow pattern
+                  </div>
+                  <div className="text-xl sm:text-2xl font-extrabold text-[#403344] font-['Nunito',sans-serif] mt-1">
+                    {flowIntensity}
+                  </div>
+                  <div className="text-[11px] text-[#2C6336] font-medium mt-0.5">
+                    Peak on {heaviestDays}
+                  </div>
                 </div>
               </div>
+
             </div>
-
-            {/* 3. Bottom Row: Explore Baikology (3 Cards) + Your Well-Being Matters Card */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-              <div className="lg:col-span-8 space-y-4">
-                <div className="flex items-center gap-4">
-                  <h3 className="text-xl sm:text-2xl font-semibold text-[var(--text-primary)] font-['Fraunces',serif] shrink-0">
-                    Explore Baikology
-                  </h3>
-                  <div className="h-px bg-[var(--border-chai)] flex-1" />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <button
-                    onClick={() => handleTabChange('cycle')}
-                    className="text-left bg-[var(--bg-card)] rounded-[22px] p-5 border border-[var(--border-chai)] hover:border-[#C77F62] transition-all group cursor-pointer flex flex-col justify-between gap-4"
-                  >
-                    <div className="space-y-3">
-                      <div className="w-11 h-11 rounded-2xl bg-[#C77F62]/15 border border-[#C77F62]/30 flex items-center justify-center">
-                        <Droplet className="w-5 h-5 text-[#C77F62]" />
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-base text-[var(--text-primary)]">BaiBody</h4>
-                        <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
-                          Cycle tracking &amp; physical wellness
-                        </p>
-                      </div>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text-primary)] group-hover:text-[#C77F62]">
-                      <span>Explore</span>
-                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                    </span>
-                  </button>
-
-                  <button
-                    onClick={() => handleTabChange('mood')}
-                    className="text-left bg-[var(--bg-card)] rounded-[22px] p-5 border border-[var(--border-chai)] hover:border-[#B9A8C9] transition-all group cursor-pointer flex flex-col justify-between gap-4"
-                  >
-                    <div className="space-y-3">
-                      <div className="w-11 h-11 rounded-2xl bg-[#B9A8C9]/20 border border-[#B9A8C9]/40 flex items-center justify-center">
-                        <Heart className="w-5 h-5 text-[#B9A8C9]" />
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-base text-[var(--text-primary)]">BaiMind</h4>
-                        <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
-                          Mood tracking &amp; emotional wellness
-                        </p>
-                      </div>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text-primary)] group-hover:text-[#829477]">
-                      <span>Explore</span>
-                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                    </span>
-                  </button>
-
-                  <button
-                    onClick={() => handleTabChange('mood')}
-                    className="text-left bg-[var(--bg-card)] rounded-[22px] p-5 border border-[var(--border-chai)] hover:border-[#829477] transition-all group cursor-pointer flex flex-col justify-between gap-4"
-                  >
-                    <div className="space-y-3">
-                      <div className="w-11 h-11 rounded-2xl bg-[#E6C879]/20 border border-[#E6C879]/40 flex items-center justify-center">
-                        <BookOpen className="w-5 h-5 text-[#C77F62]" />
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-base text-[var(--text-primary)]">Dear Diary</h4>
-                        <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
-                          A private space to express yourself
-                        </p>
-                      </div>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text-primary)] group-hover:text-[#829477]">
-                      <span>Explore</span>
-                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                    </span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Right: Deep Tulsi Well-Being Card */}
-              <div className="lg:col-span-4 rounded-[24px] p-6 bg-[#354B3B] text-[#F7F1E6] border border-[#2A3C2F] flex flex-col justify-between gap-5 relative overflow-hidden">
-                <div className="space-y-2 relative z-10">
-                  <h3 className="text-2xl font-semibold font-['Fraunces',serif] leading-snug">
-                    Your well-being
-                    <br />
-                    matters.
-                  </h3>
-                  <p className="text-xs sm:text-sm text-[#C4CBBE]">
-                    Take a deep breath. You&apos;ve got this. ♡
-                  </p>
-                </div>
-                <button
-                  onClick={() => handleTabChange('learn')}
-                  className="relative z-10 self-start px-4 py-2.5 rounded-full bg-[#F7F1E6] hover:bg-[#EFE6D5] text-[#493C35] text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <span>Explore Resources</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-
-            {/* 4 Quick Stat Tiles */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E9DFFF] shadow-xs">
-                <div className="text-[11px] font-bold text-[#817583] uppercase tracking-wider">
-                  Next period
-                </div>
-                <div className="text-xl sm:text-2xl font-extrabold text-[#403344] font-['Nunito',sans-serif] mt-1">
-                  ~{cycleAnalysis.daysUntilNextPeriod} days
-                </div>
-                <div className="text-[11px] text-[#756291] font-medium mt-0.5 truncate">
-                  {cycleAnalysis.nextPeriodDateFormatted}
-                </div>
-              </div>
-
-              <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E9DFFF] shadow-xs">
-                <div className="text-[11px] font-bold text-[#817583] uppercase tracking-wider">
-                  Cycle rhythm
-                </div>
-                <div className="text-xl sm:text-2xl font-extrabold text-[#403344] font-['Nunito',sans-serif] mt-1">
-                  {cycleAnalysis.cycleLength} days
-                </div>
-                <div className="text-[11px] text-[#756291] font-medium mt-0.5">
-                  Bleed: ~{cycleAnalysis.bleedDuration} days
-                </div>
-              </div>
-
-              <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E9DFFF] shadow-xs">
-                <div className="text-[11px] font-bold text-[#817583] uppercase tracking-wider">
-                  Symptoms noted
-                </div>
-                <div className="text-xl sm:text-2xl font-extrabold text-[#403344] font-['Nunito',sans-serif] mt-1">
-                  {periodSymptoms.length > 0 ? `${periodSymptoms.length} noted` : 'Gentle'}
-                </div>
-                <div className="text-[11px] text-[#756291] font-medium mt-0.5">
-                  Cramps: {crampIntensity}
-                </div>
-              </div>
-
-              <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E9DFFF] shadow-xs">
-                <div className="text-[11px] font-bold text-[#817583] uppercase tracking-wider">
-                  Flow pattern
-                </div>
-                <div className="text-xl sm:text-2xl font-extrabold text-[#403344] font-['Nunito',sans-serif] mt-1">
-                  {flowIntensity}
-                </div>
-                <div className="text-[11px] text-[#2C6336] font-medium mt-0.5">
-                  Peak on {heaviestDays}
-                </div>
-              </div>
-            </div>
-
-          </div>
           );
         })()}
 
@@ -1206,9 +1197,8 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
                         <div
                           key={`day-${cell.dayNum}`}
                           onClick={() => setSelectedCalendarCell(cell)}
-                          className={`h-12 sm:h-16 rounded-2xl p-1 sm:p-1.5 flex flex-col items-center justify-between transition-all cursor-pointer select-none ${cellBg} ${
-                            cell.isToday ? 'ring-2 ring-[#354B3B] shadow-xs' : ''
-                          } ${isSelected ? 'ring-2 ring-[#C77F62] scale-[1.03]' : ''}`}
+                          className={`h-12 sm:h-16 rounded-2xl p-1 sm:p-1.5 flex flex-col items-center justify-between transition-all cursor-pointer select-none ${cellBg} ${cell.isToday ? 'ring-2 ring-[#354B3B] shadow-xs' : ''
+                            } ${isSelected ? 'ring-2 ring-[#C77F62] scale-[1.03]' : ''}`}
                         >
                           <div className="flex items-center justify-between w-full px-1">
                             <span className={`text-xs sm:text-sm ${cell.isToday ? 'font-extrabold underline' : 'font-bold'}`}>
@@ -1275,23 +1265,23 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
                       {selectedCalendarCell?.phaseType === 'menstrual'
                         ? 'Menstrual Phase'
                         : selectedCalendarCell?.phaseType === 'follicular'
-                        ? 'Follicular Phase'
-                        : selectedCalendarCell?.phaseType?.includes('ovulation')
-                        ? 'Ovulatory Window'
-                        : selectedCalendarCell?.phaseType === 'luteal'
-                        ? 'Luteal Phase'
-                        : cycleAnalysis.phaseName}
+                          ? 'Follicular Phase'
+                          : selectedCalendarCell?.phaseType?.includes('ovulation')
+                            ? 'Ovulatory Window'
+                            : selectedCalendarCell?.phaseType === 'luteal'
+                              ? 'Luteal Phase'
+                              : cycleAnalysis.phaseName}
                     </h4>
                     <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
                       {selectedCalendarCell?.phaseType === 'menstrual'
                         ? 'Baseline estrogen and progesterone. The body gently sheds its lining, directing vitality toward rest and restoration.'
                         : selectedCalendarCell?.phaseType === 'follicular'
-                        ? 'Estrogen steadily rises as ovarian follicles mature. Mental clarity, mood stability, and motivation are naturally elevated.'
-                        : selectedCalendarCell?.phaseType?.includes('ovulation')
-                        ? 'Estrogen peaks with a surge of LH triggering ovulation. High social confidence, verbal fluency, and connection feel fluid.'
-                        : selectedCalendarCell?.phaseType === 'luteal'
-                        ? 'Progesterone warms the body and calms the nervous system. A slightly higher metabolic rate makes nourishing meals and gentle evenings optimal.'
-                        : cycleAnalysis.phaseDescription}
+                          ? 'Estrogen steadily rises as ovarian follicles mature. Mental clarity, mood stability, and motivation are naturally elevated.'
+                          : selectedCalendarCell?.phaseType?.includes('ovulation')
+                            ? 'Estrogen peaks with a surge of LH triggering ovulation. High social confidence, verbal fluency, and connection feel fluid.'
+                            : selectedCalendarCell?.phaseType === 'luteal'
+                              ? 'Progesterone warms the body and calms the nervous system. A slightly higher metabolic rate makes nourishing meals and gentle evenings optimal.'
+                              : cycleAnalysis.phaseDescription}
                     </p>
                   </div>
 
@@ -1392,7 +1382,7 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
               <div className="lg:col-span-5 bg-[var(--bg-card)] rounded-[28px] p-6 sm:p-8 border border-[var(--border-chai)] shadow-xs space-y-5 flex flex-col justify-between">
                 <div className="space-y-5">
                   <div className="space-y-1">
-                   
+
                     <h3 className="text-2xl font-semibold text-[var(--text-primary)] font-['Fraunces',serif] pt-1">
                       How are you feeling today?
                     </h3>
@@ -1406,11 +1396,10 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
                       <button
                         key={opt.label}
                         onClick={() => setTodayMood(opt)}
-                        className={`p-3.5 rounded-2xl border text-left flex items-center gap-3 transition-all cursor-pointer ${
-                          todayMood.label === opt.label
+                        className={`p-3.5 rounded-2xl border text-left flex items-center gap-3 transition-all cursor-pointer ${todayMood.label === opt.label
                             ? 'border-[#354B3B] ring-2 ring-[#354B3B]/30 font-bold scale-[1.01]'
                             : 'border-[var(--border-chai)] hover:border-[#829477]'
-                        }`}
+                          }`}
                         style={{
                           backgroundColor:
                             todayMood.label === opt.label ? opt.color : 'var(--bg-canvas)',
@@ -1497,7 +1486,7 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
                   </p>
                 </div>
 
-              
+
               </div>
 
               {insightsLoading && (
@@ -1695,114 +1684,145 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
                 </div>
               </div>
             )}
-          {/* AI CHAT + CURATED ARTICLES WORKSPACE */}
-<div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+            {/* AI CHAT + CURATED ARTICLES WORKSPACE */}
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
 
-  {/* LEFT: Embedded AI Health Chat */}
-  <div className="min-w-0">
-    <MainHealthChatbot
-  userName={preferredName}
-  cyclePhase={cycleAnalysis?.phaseName}
-  lifeStage={user?.lifeStage}
-  embedded={true}
-  onOpenArticle={(article) => setActiveArticleModal(article)}
-  onTopicsUpdated={(topics) => setTunedTopics(topics)}
+              {/* LEFT: Embedded AI Health Chat */}
+              <div className="min-w-0">
+                <MainHealthChatbot
+                  userName={preferredName}
+                  cyclePhase={cycleAnalysis?.phaseName}
+                  lifeStage={user?.lifeStage}
+                  embedded={true}
+                  onOpenArticle={(article) => setActiveArticleModal(article)}
+                  onTopicsUpdated={(topics) => setTunedTopics(topics)}
 
-    />
-  </div>
+                />
+              </div>
 
-  {/* RIGHT: Curated Article Library */}
-  <div className="min-w-0 space-y-5">
-    <div className="space-y-1">
-  <h3 className="text-lg font-semibold text-[var(--text-primary)] font-['Fraunces',serif]">
-    Explore curated health guides
-  </h3>
-  <p className="text-xs text-[var(--text-secondary)]">
-    Browse reliable educational resources selected for your wellness journey.
-  </p>
-</div>
-            {/* Category Filter Pills */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-              {[
-                { id: 'all', label: 'All Guides' },
-                { id: 'pcos_pcod', label: 'PCOS & PCOD' },
-                { id: 'pregnancy', label: 'Pregnancy & Testing' },
-                { id: 'abortion', label: 'Safe Abortion Care' },
-                { id: 'contraception', label: 'Emergency Pills' },
-                { id: 'period_health', label: 'Period Pain & Cramps' },
-                { id: 'hormonal_health', label: 'Hormones & Skin' },
-                { id: 'nutrition', label: 'Nutrition & Seeds' },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setArticleCategoryFilter(tab.id)}
-                  className={`px-4 py-2 rounded-full text-xs font-bold font-['Plus_Jakarta_Sans',sans-serif] whitespace-nowrap transition-all cursor-pointer ${
-                    articleCategoryFilter === tab.id
-                      ? 'bg-[#354B3B] text-[#F7F1E6] shadow-xs'
-                      : 'bg-[var(--bg-card)] text-[var(--text-secondary)] border border-[var(--border-chai)] hover:border-[#829477] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+              {/* RIGHT: Curated Article Library */}
+              <div className="min-w-0 space-y-5">
+                <div className="space-y-1">
+                  <h3 className="text-lg font-semibold text-[var(--text-primary)] font-['Fraunces',serif]">
+                    Explore curated health guides
+                  </h3>
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    Browse reliable educational resources selected for your wellness journey.
+                  </p>
+                </div>
+                {/* Category Filter Pills */}
+                <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+                  {[
+                    { id: 'all', label: 'All Guides' },
+                    { id: 'pcos_pcod', label: 'PCOS & PCOD' },
+                    { id: 'pregnancy', label: 'Pregnancy & Testing' },
+                    { id: 'abortion', label: 'Safe Abortion Care' },
+                    { id: 'contraception', label: 'Emergency Pills' },
+                    { id: 'period_health', label: 'Period Pain & Cramps' },
+                    { id: 'hormonal_health', label: 'Hormones & Skin' },
+                    { id: 'nutrition', label: 'Nutrition & Seeds' },
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      onClick={() => setArticleCategoryFilter(tab.id)}
+                      className={`px-4 py-2 rounded-full text-xs font-bold font-['Plus_Jakarta_Sans',sans-serif] whitespace-nowrap transition-all cursor-pointer ${articleCategoryFilter === tab.id
+                          ? 'bg-[#354B3B] text-[#F7F1E6] shadow-xs'
+                          : 'bg-[var(--bg-card)] text-[var(--text-secondary)] border border-[var(--border-chai)] hover:border-[#829477] hover:text-[var(--text-primary)]'
+                        }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Articles Grid */}
+               
+{/* Articles Grid - Internal Scroll */}
+<div className="max-h-[420px] overflow-y-auto pr-2 pb-2
+  scrollbar-thin scrollbar-thumb-[#829477]/50
+  scrollbar-track-transparent">
+
+  <div className="grid grid-cols-1 md:grid-cols-1 lg:grid-cols-2 gap-5">
+    {getTunedArticles(tunedTopics)
+      .filter((art) => {
+        const matchesLifeStage =
+          !userLifeStage ||
+          !art.lifeStages ||
+          art.lifeStages.includes(userLifeStage);
+
+        const matchesCategory =
+          articleCategoryFilter === 'all' ||
+          art.category === articleCategoryFilter;
+
+        return matchesLifeStage && matchesCategory;
+      })
+      .map((art) => (
+        <div
+          key={art.id}
+          onClick={() => setActiveArticleModal(art)}
+          className="bg-[var(--bg-card)] p-5 sm:p-6 rounded-[24px] border border-[var(--border-chai)] hover:border-[#829477] space-y-3.5 shadow-xs hover:shadow-md cursor-pointer transition-all flex flex-col justify-between group"
+        >
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className={`text-[10px] font-bold uppercase tracking-wider p-2.5 rounded-full ${art.badgeColor}`}>
+                {art.categoryLabel}
+              </span>
+              <span className="text-xs text-[var(--text-secondary)] font-medium">
+                {art.readTime}
+              </span>
             </div>
 
-            {/* Articles Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {getTunedArticles(tunedTopics)
-  .filter((art) => {
-    const matchesLifeStage =
-      !userLifeStage ||
-      !art.lifeStages ||
-      art.lifeStages.includes(userLifeStage);
+            <h4 className="font-semibold text-base text-[var(--text-primary)] font-['Fraunces',serif] group-hover:text-[#829477] transition-colors leading-snug">
+              {art.title}
+            </h4>
 
-    const matchesCategory =
-      articleCategoryFilter === 'all' ||
-      art.category === articleCategoryFilter;
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed line-clamp-3">
+              {art.summary}
+            </p>
 
-    return matchesLifeStage && matchesCategory;
-  })
-  .map((art) => (
-                  <div
-                    key={art.id}
-                    onClick={() => setActiveArticleModal(art)}
-                    className="bg-[var(--bg-card)] p-5 sm:p-6 rounded-[24px] border border-[var(--border-chai)] hover:border-[#829477] space-y-3.5 shadow-xs hover:shadow-md cursor-pointer transition-all flex flex-col justify-between group"
-                  >
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${art.badgeColor}`}>
-                          {art.categoryLabel}
-                        </span>
-                        <span className="text-xs text-[var(--text-secondary)] font-medium">{art.readTime}</span>
-                      </div>
+           
+{art.keyTakeaways && art.keyTakeaways[0] && (
+  <div className="relative bg-[var(--bg-canvas)] 
+    border border-[var(--border-chai)]/80
+    rounded-2xl p-3.5
+    shadow-[0_2px_8px_rgba(80,65,45,0.04)]
+    transition-all duration-300">
 
-                      <h4 className="font-semibold text-base text-[var(--text-primary)] font-['Fraunces',serif] group-hover:text-[#829477] transition-colors leading-snug">
-                        {art.title}
-                      </h4>
+    <div className="flex items-center gap-2 mb-2">
+      <span className="w-6 h-6 rounded-full bg-[var(--bg-card)] 
+        border border-[var(--border-chai)] 
+        flex items-center justify-center text-xs shrink-0">
+        💡
+      </span>
 
-                      <p className="text-xs text-[var(--text-secondary)] leading-relaxed line-clamp-3">
-                        {art.summary}
-                      </p>
-
-                      {/* Key takeaway preview */}
-                      {art.keyTakeaways && art.keyTakeaways[0] && (
-                        <div className="text-[11px] text-[var(--text-primary)] bg-[var(--bg-canvas)] p-3 rounded-xl border border-[var(--border-chai)]/70 line-clamp-2">
-                          💡 <strong>Key note:</strong> {art.keyTakeaways[0]}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="pt-2.5 border-t border-[var(--border-chai)]/60 flex items-center justify-between text-xs font-bold text-[#829477]">
-                      <span>Read full guide</span>
-                      <span className="group-hover:translate-x-1 transition-transform">&rarr;</span>
-                    </div>
-                  </div>
-                ))}
-            </div>
-        </div>
-      </div>
+      <span className="text-[10px] font-bold uppercase tracking-wider 
+        text-[var(--text-secondary)]">
+        Key takeaway
+      </span>
     </div>
-  )}
+
+    <p className="text-[11px] leading-relaxed 
+      text-[var(--text-primary)] line-clamp-3">
+      {art.keyTakeaways[0]}
+    </p>
+  </div>
+)}
+
+          </div>
+
+          <div className="pt-2.5 border-t border-[var(--border-chai)]/60 flex items-center justify-between text-xs font-bold text-[#829477]">
+            <span>Read full guide</span>
+            <span className="group-hover:translate-x-1 transition-transform">&rarr;</span>
+          </div>
+        </div>
+      ))}
+  </div>
+</div>
+
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* ================= TAB: SETTINGS & QUESTIONNAIRE DETAILS (Screen 13) ================= */}
         {activeTab === 'settings' && (
@@ -2152,14 +2172,14 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
 
       {/* Main Collapsible Health & Wellness Chatbot (Diagonally in the right corner) */}
       {activeTab !== 'learn' && (
-  <MainHealthChatbot
-    userName={preferredName}
-    cyclePhase={cycleAnalysis?.phaseName}
-    lifeStage={userLifeStage}
-    onOpenArticle={(article) => setActiveArticleModal(article)}
-    onTopicsUpdated={(topics) => setTunedTopics(topics)}
-  />
-)}
+        <MainHealthChatbot
+          userName={preferredName}
+          cyclePhase={cycleAnalysis?.phaseName}
+          lifeStage={userLifeStage}
+          onOpenArticle={(article) => setActiveArticleModal(article)}
+          onTopicsUpdated={(topics) => setTunedTopics(topics)}
+        />
+      )}
     </div>
   );
 }

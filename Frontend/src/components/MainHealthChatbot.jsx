@@ -433,18 +433,14 @@ className={
           {/* Header */}
           <div className="relative px-5 py-4 bg-[#354B3B] text-[#F7F1E6] flex items-center justify-between shadow-sm">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-[#F7F1E6]/15 backdrop-blur-md flex items-center justify-center text-lg shadow-inner">
-                🌿
-              </div>
+              
               <div>
                 <h3 className="font-semibold text-sm sm:text-base tracking-wide flex items-center gap-1.5 font-['Fraunces',serif]">
                   <span>Baikology Care</span>
-                  <span className="text-[10px] font-bold font-sans uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#F7F1E6]/15 text-[#E6C879]">
-  AI Health Guide
-</span>
+              
                 </h3>
                 <p className="text-[11px] text-[#C4CBBE] font-medium">
-                  Confidential Women's Health & Wellness Guide
+                  Your body your story
                 </p>
               </div>
             </div>

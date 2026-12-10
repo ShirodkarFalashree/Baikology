@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate, useLocation, useParams, Link } from 'react-router-dom';
+import { getLifeStageId } from '../utils/lifeStageImage';
 import {
   Home,
   Calendar,
@@ -94,6 +95,7 @@ export default function DashboardPage({ initialTab = 'home' }) {
   const location = useLocation();
   const { tab: paramTab } = useParams();
   const { isDark, toggleTheme } = useTheme();
+  
 
   // Helper to determine active tab from route / URL
   const getTabFromRoute = useCallback(() => {
@@ -117,6 +119,8 @@ export default function DashboardPage({ initialTab = 'home' }) {
 
   const [isLoading, setIsLoading] = useState(true);
   const [user, setUser] = useState(null);
+
+const userLifeStage = getLifeStageId(user?.age);
   const [activeTab, setActiveTab] = useState(getTabFromRoute);
 
   // Sync tab with URL changes
@@ -195,6 +199,7 @@ const [insightsError, setInsightsError] = useState('');
         const response = await getCurrentUser(token);
         if (response.success && response.data?.user) {
           const userData = response.data.user;
+          console.log('Baikology user profile:', userData);
           if (userData.role === 'partner') {
             navigate('/partner-dashboard', { replace: true });
             return;
@@ -1690,7 +1695,32 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
                 </div>
               </div>
             )}
+          {/* AI CHAT + CURATED ARTICLES WORKSPACE */}
+<div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
 
+  {/* LEFT: Embedded AI Health Chat */}
+  <div className="min-w-0">
+    <MainHealthChatbot
+  userName={preferredName}
+  cyclePhase={cycleAnalysis?.phaseName}
+  lifeStage={user?.lifeStage}
+  embedded={true}
+  onOpenArticle={(article) => setActiveArticleModal(article)}
+  onTopicsUpdated={(topics) => setTunedTopics(topics)}
+
+    />
+  </div>
+
+  {/* RIGHT: Curated Article Library */}
+  <div className="min-w-0 space-y-5">
+    <div className="space-y-1">
+  <h3 className="text-lg font-semibold text-[var(--text-primary)] font-['Fraunces',serif]">
+    Explore curated health guides
+  </h3>
+  <p className="text-xs text-[var(--text-secondary)]">
+    Browse reliable educational resources selected for your wellness journey.
+  </p>
+</div>
             {/* Category Filter Pills */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
               {[
@@ -1720,12 +1750,19 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
             {/* Articles Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {getTunedArticles(tunedTopics)
-                .filter((art) =>
-                  articleCategoryFilter === 'all'
-                    ? true
-                    : art.category === articleCategoryFilter
-                )
-                .map((art) => (
+  .filter((art) => {
+    const matchesLifeStage =
+      !userLifeStage ||
+      !art.lifeStages ||
+      art.lifeStages.includes(userLifeStage);
+
+    const matchesCategory =
+      articleCategoryFilter === 'all' ||
+      art.category === articleCategoryFilter;
+
+    return matchesLifeStage && matchesCategory;
+  })
+  .map((art) => (
                   <div
                     key={art.id}
                     onClick={() => setActiveArticleModal(art)}
@@ -1762,27 +1799,10 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
                   </div>
                 ))}
             </div>
-
-            {/* Bottom Support Banner */}
-            <div className="p-5 sm:p-6 rounded-[24px] bg-[#354B3B] text-[#F7F1E6] border border-[#2A3C2F] flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="flex items-center gap-3.5">
-                <img
-                  src="/baikology_logo_no_bg.png"
-                  alt="Baikology"
-                  className="w-10 h-10 object-contain shrink-0"
-                />
-                <div>
-                  <h4 className="font-semibold text-base font-['Fraunces',serif] text-[#F7F1E6]">
-                    Have a private question not covered in these guides?
-                  </h4>
-                  <p className="text-xs text-[#C4CBBE] mt-0.5">
-                    Click the floating &ldquo;Ask Baikology&rdquo; button in the bottom right corner for confidential answers anytime.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+        </div>
+      </div>
+    </div>
+  )}
 
         {/* ================= TAB: SETTINGS & QUESTIONNAIRE DETAILS (Screen 13) ================= */}
         {activeTab === 'settings' && (
@@ -2131,12 +2151,15 @@ console.log('MOOD INSIGHTS DATA:', response?.data);
       )}
 
       {/* Main Collapsible Health & Wellness Chatbot (Diagonally in the right corner) */}
-      <MainHealthChatbot
-        userName={preferredName}
-        cyclePhase={cycleAnalysis?.phaseName}
-        onOpenArticle={(article) => setActiveArticleModal(article)}
-        onTopicsUpdated={(topics) => setTunedTopics(topics)}
-      />
+      {activeTab !== 'learn' && (
+  <MainHealthChatbot
+    userName={preferredName}
+    cyclePhase={cycleAnalysis?.phaseName}
+    lifeStage={userLifeStage}
+    onOpenArticle={(article) => setActiveArticleModal(article)}
+    onTopicsUpdated={(topics) => setTunedTopics(topics)}
+  />
+)}
     </div>
   );
 }

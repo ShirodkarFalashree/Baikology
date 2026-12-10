@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const { sendPasswordResetEmail } = require('../services/emailService');
 const { generateGroqReply } = require('../services/groqService');
 const { processDearDiaryForBaiBond } = require('../services/baibondService');
+const { getLifeStageFromAge } = require('../utils/lifeStage');
 
 // Helper to sign JWT tokens
 function signToken(userId, email, rememberMe = false) {
@@ -21,7 +22,15 @@ function signToken(userId, email, rememberMe = false) {
  */
 exports.register = async (req, res) => {
   try {
-    const { name, email, password, role, age, girlIdentifier, connectionCode } = req.body;
+    const {
+  name,
+  email,
+  password,
+  role,
+  age,
+  girlIdentifier,
+  connectionCode,
+} = req.body;
     const accountRole = role === 'partner' ? 'partner' : 'girl';
 
     // Validation
@@ -112,14 +121,17 @@ exports.register = async (req, res) => {
     }
 
     // Create user
-    const newUser = await User.create({
-      name: name.trim(),
-      email: email.toLowerCase().trim(),
-      password,
-      role: accountRole,
-      age: parsedAge,
-      isOnboardingCompleted: accountRole === 'partner',
-    });
+   const newUser = await User.create({
+  name: name.trim(),
+  email: email.toLowerCase().trim(),
+  password,
+  role: accountRole,
+  age: parsedAge,
+  lifeStage: accountRole === 'girl'
+  ? getLifeStageFromAge(parsedAge)
+  : null,
+  isOnboardingCompleted: accountRole === 'partner',
+});
 
     let pendingConnection = null;
     if (accountRole === 'partner' && targetGirl) {
@@ -160,6 +172,7 @@ exports.register = async (req, res) => {
         email: newUser.email,
         role: newUser.role,
         age: newUser.age,
+        lifeStage: newUser.lifeStage || null,
         connectionCode: accountRole === 'girl' ? newUser.connectionCode : undefined,
         partnerConnectionId: newUser.partnerConnectionId || null,
         isOnboardingCompleted: newUser.isOnboardingCompleted || false,
@@ -226,6 +239,9 @@ exports.login = async (req, res) => {
         email: user.email,
         role: user.role || 'girl',
         age: user.age || null,
+        lifeStage: (user.role || 'girl') === 'girl'
+  ? getLifeStageFromAge(user.age)
+  : null,
         connectionCode: (user.role || 'girl') === 'girl' ? user.connectionCode : undefined,
         partnerConnectionId: user.partnerConnectionId || null,
         isOnboardingCompleted: user.isOnboardingCompleted || false,
@@ -415,6 +431,9 @@ exports.getMe = async (req, res) => {
         email: user.email,
         role: user.role || 'girl',
         age: user.age || null,
+        lifeStage: (user.role || 'girl') === 'girl'
+  ? getLifeStageFromAge(user.age)
+  : null,
         connectionCode: (user.role || 'girl') === 'girl' ? user.connectionCode : undefined,
         partnerConnectionId: user.partnerConnectionId || null,
         isOnboardingCompleted: user.isOnboardingCompleted || false,

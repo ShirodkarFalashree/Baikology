@@ -1,0 +1,289 @@
+183 International Journal of Scientific Study | April 2015 | Vol 3 | Issue 1
+Hormonal Pathogenesis of Acne - Simplified
+B Balachandrudu1, V Niveditadevi2, T Prameela Rani3
+1Professor and Head, Department of Dermatology, Venereology and Leprosy, Rangaraya Medical College, Kakinada, Andhra Pradesh,
+India, 2Incharge Professor, Department of Dermatology, Venereology and Leprosy, Rangaraya Medical College, Kakinada,
+Andhra Pradesh, India, 3Post-graduate Student, Department of Dermatology, Venereology and Leprosy, Rangaraya Medical College,
+Kakinada, Andhra Pradesh, India
+1. Sebaceous gland enlargement
+2. Sebocyte proliferation
+3. Lipid metabolism2,3
+Majority of the circulating androgens are produced by
+gonads and the adrenal gland, but they are also locally
+produced, in sebocyte from dehydroepiandrosterone
+(DHEA) sulfate, an adrenal precursor hormone.
+Androgen receptors are expressed in the basal layer of the
+sebaceous gland and in the outer root sheath keratinocytes
+of the hair follicle.4,5 When free testosterone enters the cell.
+It is quickly reduced to 5-dihydrotestosterone (5-DHT)
+by the 5α-reductase enzyme. The activity of 5α-reductase
+is increased in the sebaceous gland in proportion to the
+size of the gland.6 DHT is ~5-10 times more potent than
+testosterone in its interaction with the androgen receptor.
+On binding to its receptor protein, DHT is translocated
+to the nucleus and initiates the transcription of androgen-
+responsive genes. DHT increases the mRNA of proteins
+involved in fatty acid, triglyceride squalene, and cholesterol
+synthesis. This effect is mediated by sterol response element
+binding proteins (SREBP’s). By inhibiting SREBP’s effect
+with 25-hydroxy cholesterol, there was a 50% decrease
+in lipid synthesis increase by DHT alone.7 Androgens
+exert their effect on sebaceous glands by increasing the
+proliferation of sebocytes and increasing lipid production
+through SREBP’s.
+INTRODUCTION
+Acne vulgaris is a common disorder of the pilosebaceous
+unit. It means prevalence in adolescence is estimated to
+be 70-87%.1 Its cutaneous manifestation is well known to
+clinicians and have been amply described. The endocrine
+causes and associated disease states are less commonly
+described. Hence, the hormonal pathogenesis of acne is
+well emphasized in this article.
+Sebaceous glands and sebum production play a central
+role in the development of acne. Sebaceous gland
+is hormonally regulated which in turn affects the
+pilosebaceous unit. Let us discuss the role of hormones
+one by one.
+Androgens
+Perhaps the most preformed and well known effect of
+hormones on the pilosebaceous unit is the one caused by
+androgens, more specifically:
+Review Article
+Abstract
+Acne vulgaris is a common chronic inflammatory disease of the pilosebaceous unit. General pathogenesis is well known to
+all. With increasing incidence of polycystic ovarian disease and other hormonal disorders due to stress and lifestyle changes,
+the incidence of acne resistant to regular antibiotics and retinoids is increasing, with increasing need for hormonal therapy in
+acne as well. There are numerous hormones responsible for the eruption of acnes, with androgens playing mainly an influence
+role in sebum production in acne formation. Proper understanding of the hormonal pathogenesis of acne helps us in better
+management. This article reviews the essentials of hormonal influence in acne pathogenesis, discusses the hormonal therapies
+most utilized in the treatment of acne.
+Keywords: Acne vulgaris, Hormones, Pathogenesis
+Access this article online
+www.ijss-sn.com
+Month of Submission : 02-2015
+Month of Peer Review : 03-2015
+Month of Acceptance : 03-2015
+Month of Publishing : 04-2015
+Corresponding Author: Dr. B Balachandrudu, Department of Dermatology, Rangaraya Medical College, Government General Hospital,
+Kakinada, Andhra Pradesh, India. Phone: +91-9849948042. E-mail: Dr.Balachandrudu@gmail.com
+DOI: 10.17354/ijss/2015/181
+
+-- 1 of 3 --
+
+184 International Journal of Scientific Study | April 2015 | Vol 3 | Issue 1
+Balachandrudu, et al.: Hormonal Pathogenesis of Acne - Simplified
+It is now clear that pilosebaceous units possess all
+the steroid metabolizing enzymes needed to convert
+DHEA sulfate (DHEAS) to the mid potent androgen,
+DHT including 3β-hydroxysteroid dehydrogenase8 and
+5α-reductase.9 Type-1 isoenzyme of 5α-reductase and
+Type-2 isoenzyme of 17β-hydroxysteroid dehydrogenase
+are predominant in sebaceous gland,10,11 infundibular
+keratinocytes, and epidermis.
+Furthermore, sebocytes have the biosynthetic capacity to
+produce their own androgen from cholesterol through the
+Cytp450 side-chain cleavage system (P450 Scc).12 Along with
+its cofactors adenodoxin, adrenodoxin reductase, and the
+transcription factor, steroidogenic Factor 1, P450 scc converts
+cholesterol to pregnenolone, which is also the precursor for
+estrogen synthesis. Conclusion from this theory is that the
+skin has its own capacity to metabolize androgens suggesting
+that skin exercises local control over the ultimate effects of
+circulating androgen on the target tissue.
+Estrogens
+The most potent estrogen is estradiol, which is produced
+from testosterone by the action of the enzyme aromatase.
+Aromatase is active in the ovary, adipose tissue and
+other peripheral tissues. Estradiol can be converted
+to the less potent estrogen, estrone by the action of
+the 17β-hydroxysteroid dehydrogenase enzyme. Both
+aromatase and 17β-hydroxysteroid dehydrogenase are
+present in the skin.13 Various mechanism of the role of
+estrogens on sebum production are: (A) Inhibition of
+gonadal testosterone production through negative feedback
+suspension of gonadotrophin,14,15 (B) increased production
+of (sex hormone-binding globulin [SHBG]) by the liver,
+thereby decreasing free serum testosterone,14,16,17 (C) direct
+opposition of androgen within the sebaceous gland,14,16
+(D) gene regulation of sebaceous gland growth and lipid
+production.14,16
+Growth Hormone (GH)
+GH is secreted by the pituitary gland and stimulates
+the production of insulin-like growth factors (IGF’s) in
+the liver and peripheral tissues. GH receptor is found
+in hair follicles and the acini of sebaceous glands.17
+clinical observations suggest that GH may influence acne
+formation.14,17 In a pattern similar to androgen, the natural
+course of acne from its onset to puberty to its peak in
+mid-adolescence and subsequent decline corresponds to
+GH levels. Furthermore, conditions of GH excess, such
+as acromegaly, are associated with acne development and
+sebum overproduction.
+IGF-1
+GH stimulates IGF-1 production women with acne have
+significantly higher levels of IGF-1 compared with women
+without acne. IGF plays a role in acne through its effects on
+androgens, sebaceous gland growth, and lipogenesis. These
+roles are supported by the following scientific evidence:
+1. IGF-1 has the ability to stimulate adrenal averages
+synthesis and inhibit the production of hepatic SHBG
+which leads to subsequent increase in the androgen18
+2. IGF-1 induces sebocyte proliferation by stimulating
+DNA synthesis.19 IGF-1 receptors are expressed in
+hair follicles and peripheral cells of the sebaceous
+gland. Because these receptors are located where
+basal highly mitotic cells of the gland beside, there
+is a possibility that IGF-1 may directly stimulate the
+sebaceous epithelium by acting as atrophic factor
+3. IGF-1 stimulates sebaceous gland lipogenesis by
+increasing expression of the transcription factor SREBPs
+which regulates key genes involved in lipid biosynthesis.18
+Insulin
+Insulin is structurally related to IGF-1 and can bind To
+IGF-1 receptor.19 although it most likely acts as a mixed
+IGF-1 agonist/antagonist, its direct effects on sebocytes
+are distinct from IGF-1. In very high doses, insulin up-
+regulates GH-receptors expression on sebocytes, thereby
+potentiating GH-induced differentiation. In addition,
+insulin may act as a key regulator of lipid biosynthetic
+enzymes by stimulating ovarian and adrenal androgen
+production and inhibiting hepatic SBHG production.
+Insulin decreases IGF binding protein, which maximizes
+free IGF-1 concentrations to act on target tissues20
+and increases testosterone bioavailability and DHEAS
+concentrations. High foods with high glycemic load elevate
+plasma insulin concentrations, which regulate levels of
+androgens, IGF-1 and IGF binding protein, promotes
+unregulated tissue growth and enhances androgen synthesis.
+Corticotrophin Releasing Hormone (CRH)
+CRH is secreted by the hypothalamus and binds to
+receptors of the anterior pituitary, which in turn synthesizes
+proopiomelanocortin (POMC). POMC is degraded into
+adrenocorticotropic hormone (ACTH) and melanocyte-
+stimulating hormone (MSH) and ultimately regulates
+cortisol production.21
+In the skin, a complete GRH, GRHBP and CRH receptor
+system has be found in-vivo studies22 CRH is released
+by dermal nerves and sebocytes in response to pro-
+inflammatory cytokines and stimulates its receptors in
+paracrine and autocrine fashions. The main cutaneous
+target of CRH is the sebaceous gland. It inhibits sebaceous
+proliferation, promotes sebaceous differentiation and
+induces sebaceous gland lipogenesis by enhancing androgen
+bioavailability.23 It also interacts with testosterone and GH
+through complex regulatory systems and stimulates the
+conversion of DHEA to testosterone.
+
+-- 2 of 3 --
+
+185 International Journal of Scientific Study | April 2015 | Vol 3 | Issue 1
+Balachandrudu, et al.: Hormonal Pathogenesis of Acne - Simplified
+Melanocortins
+POMC is produced by the anterior pituitary in response
+to CRH from the hypothalamus. POMC is broken
+down into the melanocortins ACTH and MSH. Human
+sebocytes express the melanocortin receptors MC-1R
+and MC-5R, through which ACTH and MSH regulate
+various effects on sebaceous gland.24-26 MC-1R is involved
+in immunoregulation of interleukin-8 (IL-8) and MC-5R
+is involved in sebocyte differentiation and lipogenesis.27
+Glucocorticoids
+Cortisol, a stress hormone under the direct regulation of
+ACTH promotes sebocytes proliferation and differentiation
+mediated through steroid - induced activation of toll-like
+receptor-2, a pro-inflammatory mediator.28
+CONCLUSION
+Pathogenesis of acne involves a complex interplay of
+most of the hormones in the Body, which are affected by
+various endogenous and exogenous stress factors. Hence, a
+thorough evaluation of the hormonal profile must be done
+in resistant acne and acne associated with systemic diseases
+keeping in view the hormonal pathogenesis of acne.
+REFERENCES
+1. Dreno B, Poli F. Epidemiology of acne. Dermatology 2003;206:7-10.
+2. Hamilton JB. Male hormone substance: A prime factor in acne. J Clin
+Endocrinol 1941;1:570-92.
+3. Rosenfield RL, Deplewski D. Role of androgens in the developmental
+biology of the pilosebaceous unit. Am J Med 1995;98:80S-8.
+4. Choudhry R, Hodgins MB, Van der Kwast TH, Brinkmann AO,
+Boersma WJ. Localization of androgen receptors in human skin by
+immunohistochemistry: Implications for the hormonal regulation of hair
+growth, sebaceous glands and sweat glands. J Endocrinol 1992;133:467-75.
+5. Liang T, Hoyer S, Yu R, Soltani K, Lorincz AL, Hiipakka RA, et al.
+Immunocytochemical localization of androgen receptors in human skin
+using monoclonal antibodies against the androgen receptor. J Invest
+Dermatol 1993;100:663-6.
+6. Dijkstra AC, Goos CM, Cunliffe WJ, Sultan C, Vermorken AJ. Is increased
+5 alpha-reductase activity a primary phenomenon in androgen-dependent
+skin disorders. J Invest Dermatol 1987;89:87-92.
+7. Rosignoli C, Nicolas JC, Jomard A, Michel S. Involvement of the SREBP
+pathway in the mode of action of androgens in sebaceous glands in vivo.
+Exp Dermatol 2003;12:480-9.
+8. Sawaya ME, Penneys NS. Immunohistochemical distribution of aromatase
+and 3B-hydroxysteroid dehydrogenase in human hair follicle and sebaceous
+gland. J Cutan Pathol 1992;19:309-14.
+9. Thiboutot D, Martin P, Volikos L, Gilliland K. Oxidative activity of
+the type 2 isozyme of 17beta-hydroxysteroid dehydrogenase (17beta-
+HSD) predominates in human sebaceous glands. J Invest Dermatol
+1998;111:390-5.
+10. Luu-The V, Sugimoto Y, Puy L, Labrie Y, Lopez Solache I, Singh M, et al.
+Characterization, expression, and immunohistochemical localization of 5
+alpha-reductase in human skin. J Invest Dermatol 1994;102:221-6.
+11. Bayne EK, Flanagan J, Einstein M, Ayala J, Chang B, Azzolina B, et al.
+Immunohistochemical localization of types 1 and 2 5alpha-reductase in
+human scalp. Br J Dermatol 1999;141:481-91.
+12. Thiboutot DM, Knaggs H, Gilliland K, Hagari S. Activity of type 1 5 alpha-
+reductase is greater in the follicular infrainfundibulum compared with the
+epidermis. Br J Dermatol 1997;136:166-71.
+13. Thiboutot D, Jabara S, McAllister JM, Sivarajah A, Gilliland K,
+Cong Z, et al. Human skin is a steroidogenic tissue: steroidogenic
+enzymes and cofactors are expressed in epidermis, normal sebocytes,
+and an immortalized sebocyte cell line (SEB-1). J Invest Dermatol
+2003;120:905-14.
+14. Hodgins MB, Hay JB, Donnelly JB. Human skin androgen metabolism and
+preliminary evidence for its control by two forms of 17 beta-hydroxysteroid
+oxidoreductase. J Endocrinol 1982;93:403-13.
+15. Thiboutot D. Acne: hormonal concepts and therapy. Clin Dermatol
+2004;22:419-28.
+16. Zouboulis CC. Acne and sebaceous gland function. Clin Dermatol
+2004;22:360-6.
+17. Toyoda M, Morohashi M. Pathogenesis of acne. Med Electron Microsc
+2001;34:29-40.
+18. Rosenfield RL, Deplewski D, Kentsis A, Ciletti N. Mechanisms of androgen
+induction of sebocyte differentiation. Dermatology 1998;196:43-6.
+19. Deplewski D, Rosenfield RL. Role of hormones in pilosebaceous unit
+development. Endocr Rev 2000;21:363-92.
+20. Smith RN, Mann NJ, Braue A, Mäkeläinen H, Varigos GA. The effect of a
+high-protein, low glycemic-load diet versus a conventional, high glycemic-
+load diet on biochemical parameters associated with acne vulgaris: a
+randomized, investigator-masked, controlled trial. J Am Acad Dermatol
+2007;57:247-56.
+21. Lucky AW. Hormonal correlates of acne and hirsutism. Am J Med
+1995;98:S89-S94.
+22. Zouboulis CC, Schagen S, Alestas T. The sebocyte culture: a model to study
+the pathophysiology of the sebaceous gland in sebostasis, seborrhoea and
+acne. Arch Dermatol Res 2008;300:397-413.
+23. Ganceviciene R, Graziene V, Fimmel S, Zouboulis CC. Involvement of
+the corticotropin-releasing hormone system in the pathogenesis of acne
+vulgaris. Br J Dermatol 2009;160:345-52.
+24. Zouboulis CC, Seltmann H, Hiroi N, Chen W, Young M, Oeff M, et al.
+Corticotropin-releasing hormone: an autocrine hormone that promotes
+lipogenesis in human sebocytes. Proc Natl Acad Sci U S A 2002;99:7148-53.
+25. Kristiansen SB, Endoh A, Casson PR, Buster JE, Hornsby PJ. Induction of
+steroidogenic enzyme genes by insulin and IGF-I in cultured adult human
+adrenocortical cells. Steroids 1997;62:258-65.
+26. Zouboulis CC, Baron JM, Böhm M, Kippenberger S, Kurzen H, Reichrath
+J, et al. Frontiers in sebaceous gland biology and pathology. Exp Dermatol
+2008;17:542-51.
+27. Böhm M, Schiller M, Ständer S, Seltmann H, Li Z, Brzoska T, et al.
+Evidence for expression of melanocortin-1 receptor in human sebocytes in
+vitro and in situ. J Invest Dermatol 2002;118:533-9.
+28. Shibata M, Katsuyama M, Onodera T, Ehama R, Hosoi J, Tagami H.
+Glucocorticoids enhance Toll-like receptor 2 expression in human
+keratinocytes stimulated with Propionibacterium acnes or proinflammatory
+cytokines. J Invest Dermatol 2009;129:375-82.
+How to cite this article: Balachandrudu B, Niveditadevi V, Rani TP. Hormonal Pathogenesis of Acne - Simplified. Int J Sci Stud
+2015;3(1):183-185.
+Source of Support: Nil, Conflict of Interest: None declared.
+
+-- 3 of 3 --

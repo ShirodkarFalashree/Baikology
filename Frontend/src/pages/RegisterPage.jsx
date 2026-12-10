@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import AuthLayout from '../components/auth/AuthLayout';
 import FormField from '../components/auth/FormField';
 import PasswordField from '../components/auth/PasswordField';
@@ -19,6 +19,9 @@ export default function RegisterPage() {
     confirmPassword: '',
     agreeTerms: false,
   });
+  const location = useLocation();
+  const selectedLifeStage = location.state?.lifeStage || '';
+
 
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -94,12 +97,14 @@ export default function RegisterPage() {
 
     const result = await registerUser({
       name: formData.name.trim(),
-      email: formData.email.trim(),
-      password: formData.password,
-      role,
-      age: role === 'girl' ? Number(formData.age) : null,
-      girlIdentifier: role === 'partner' ? formData.girlIdentifier.trim() : '',
-    });
+  email: formData.email.trim(),
+  password: formData.password,
+  role,
+  age: role === 'girl' ? Number(formData.age) : null,
+  lifeStage: role === 'girl' ? selectedLifeStage : null,
+  girlIdentifier: role === 'partner' ? formData.girlIdentifier.trim() : '',
+});
+    
 
     setIsSubmitting(false);
 

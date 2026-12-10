@@ -1,6 +1,9 @@
 const User = require('../models/User');
 const { generateHealthAssistantReply } = require('../services/healthAssistantService');
-
+const { getLifeStageFromAge } = require('../utils/lifeStage');
+const {
+  buildPersonalHealthContext,
+} = require('../services/healthContextService');
 /**
  * Chat with Baikology Health & Wellness AI Assistant
  * POST /api/v1/health-assistant/chat
@@ -10,7 +13,7 @@ exports.chatWithHealthAssistant = async (req, res) => {
     const userId = req.user?.id;
     const user = userId ? await User.findById(userId) : null;
 
-    const { text, userContext } = req.body;
+    const { text } = req.body;
 
     if (!text || !text.trim()) {
       return res.status(400).json({
@@ -20,15 +23,31 @@ exports.chatWithHealthAssistant = async (req, res) => {
     }
 
     const userName = user?.name || user?.questionnaire?.preferredName || 'friend';
-    const existingMessages = user?.healthChatMessages || [];
+const existingMessages = user?.healthChatMessages || [];
+
+const userLifeStage =
+  user && (user.role || 'girl') === 'girl'
+    ? getLifeStageFromAge(user.age)
+    : null;
+    // Build personal health context using authenticated user's database records
+const personalHealthContext = user
+  ? await buildPersonalHealthContext(user, text.trim())
+  : null;
 
     // 1. Generate health response & detect topics
-    const { reply, detectedTopics, recommendedArticleIds } = await generateHealthAssistantReply({
-      userMessage: text.trim(),
-      userName,
-      userContext: userContext || {},
-      chatHistory: existingMessages,
-    });
+    const {
+  reply,
+  detectedTopics,
+  recommendedArticleIds,
+} = await generateHealthAssistantReply({
+  userMessage: text.trim(),
+  userName,
+  userContext: {
+    lifeStage: userLifeStage,
+  },
+  personalHealthContext,
+  chatHistory: existingMessages,
+});
 
     // 2. Persist to MongoDB if user logged in
     let updatedTunedTopics = user?.tunedTopics || [];

@@ -1,6 +1,7 @@
 const PartnerConnection = require('../models/PartnerConnection');
 const PartnerNotification = require('../models/PartnerNotification');
 const BaiBondInsight = require('../models/BaiBondInsight');
+const MoodLog = require('../models/MoodLog');
 
 const SAME_INTENT_COOLDOWN_MS = 15 * 60 * 1000; // 15 min cooldown for the same intent
 const DISTINCT_INTENT_COOLDOWN_MS = 15 * 1000; // 15 sec anti-burst for distinct new insights
@@ -170,6 +171,66 @@ function formatDate(date) {
     day: 'numeric',
     year: 'numeric',
   });
+}
+/**
+ * Reads only structured mood labels from the last 7 calendar days.
+ * Called only when both shareMood and shareAIHints are enabled.
+ * Never reads private mood notes.
+ */
+async function getSharedMoodPattern(girlId) {
+  try {
+    const today = new Date();
+    const endDate = [
+      today.getFullYear(),
+      String(today.getMonth() + 1).padStart(2, '0'),
+      String(today.getDate()).padStart(2, '0'),
+    ].join('-');
+
+    const start = new Date(today);
+    start.setDate(start.getDate() - 6);
+
+    const startDate = [
+      start.getFullYear(),
+      String(start.getMonth() + 1).padStart(2, '0'),
+      String(start.getDate()).padStart(2, '0'),
+    ].join('-');
+
+    const moodLogs = await MoodLog.find({
+      user: girlId,
+      date: { $gte: startDate, $lte: endDate },
+    })
+      .select('date label -_id')
+      .sort({ date: 1 })
+      .lean();
+
+    // Avoid drawing conclusions from insufficient check-ins.
+    if (moodLogs.length < 3) {
+      return { pattern: 'insufficient_data', entries: moodLogs.length };
+    }
+
+    const lowCount = moodLogs.filter((log) =>
+      ['Low', 'Overwhelmed'].includes(log.label)
+    ).length;
+
+    const happyCount = moodLogs.filter(
+      (log) => log.label === 'Happy'
+    ).length;
+
+    const threshold = Math.ceil(moodLogs.length * 0.6);
+
+    if (lowCount >= 3 && lowCount >= threshold) {
+      return { pattern: 'repeated_low_mood', entries: moodLogs.length };
+    }
+
+    if (happyCount >= 3 && happyCount >= threshold) {
+      return { pattern: 'consistently_happy', entries: moodLogs.length };
+    }
+
+    return { pattern: 'mixed', entries: moodLogs.length };
+  } catch (error) {
+    console.warn('[BaiBond] Mood pattern lookup failed:', error.message);
+    return { pattern: 'unavailable', entries: 0 };
+  }
 }
 
 /**
@@ -783,14 +844,63 @@ async function processDearDiaryForBaiBond(girlUser, userMessage, chatHistory = [
       status: 'accepted',
     });
 
-    // Only notify partner if she has an active connection AND explicitly enabled AI hints
-    let canNotifyPartner = Boolean(connection && connection.permissions?.shareAIHints);
-    const currentEmotionKey = analysis.intentCode || analysis.detectedIntent || analysis.insightType;
 
+    // Only notify when the connection is active and AI hints are explicitly enabled.
+    let canNotifyPartner = Boolean(
+      connection && connection.permissions?.shareAIHints
+    );
+
+    const currentEmotionKey =
+      analysis.intentCode ||
+      analysis.detectedIntent ||
+      analysis.insightType ||
+      'general';
+
+    let notificationTitle = analysis.partnerTitle || 'Care Suggestion';
+    let notificationMessage = analysis.partnerNotification;
+    let suggestedAction = analysis.suggestedAction || '';
+
+    // Use mood history only when BOTH permissions are enabled.
+    if (canNotifyPartner && connection.permissions?.shareMood) {
+      const moodPattern = await getSharedMoodPattern(girlUser._id);
+
+      // Refine emotional support suggestions only.
+      if (
+        moodPattern.pattern === 'repeated_low_mood' &&
+        ['emotional_state', 'need'].includes(analysis.insightType)
+      ) {
+        notificationTitle = 'A Little Extra Care';
+
+        notificationMessage =
+          'She may appreciate some extra care after a few emotionally demanding days. A gentle check-in could mean a lot.';
+
+        suggestedAction =
+          'Check in warmly, listen without judgment, and offer some time to relax.';
+      } else if (
+        moodPattern.pattern === 'consistently_happy' &&
+        analysis.insightType === 'emotional_state'
+      ) {
+        notificationTitle = 'Keep the Good Moments Going';
+
+        notificationMessage =
+          'She has been having some positive days. Celebrate the little things and enjoy some quality time together.';
+
+        suggestedAction =
+          'Ask what has been making her happy and celebrate it together.';
+      }
+    }
+
+    // Preserve the existing cooldown behavior.
     if (canNotifyPartner && connection.lastHintSentAt) {
-      const elapsed = Date.now() - new Date(connection.lastHintSentAt).getTime();
-      const isSameIntent = connection.lastHintEmotion === currentEmotionKey;
-      const requiredCooldown = isSameIntent ? SAME_INTENT_COOLDOWN_MS : DISTINCT_INTENT_COOLDOWN_MS;
+      const elapsed =
+        Date.now() - new Date(connection.lastHintSentAt).getTime();
+
+      const isSameIntent =
+        connection.lastHintEmotion === currentEmotionKey;
+
+      const requiredCooldown = isSameIntent
+        ? SAME_INTENT_COOLDOWN_MS
+        : DISTINCT_INTENT_COOLDOWN_MS;
 
       if (elapsed < requiredCooldown) {
         canNotifyPartner = false;
@@ -798,9 +908,11 @@ async function processDearDiaryForBaiBond(girlUser, userMessage, chatHistory = [
     }
 
     let notification = null;
+
     if (canNotifyPartner) {
       const notifType =
-        analysis.insightType === 'emotional_state' || analysis.insightType === 'need'
+        analysis.insightType === 'emotional_state' ||
+        analysis.insightType === 'need'
           ? 'emotional_wellbeing_hint'
           : 'care_suggestion';
 
@@ -808,15 +920,15 @@ async function processDearDiaryForBaiBond(girlUser, userMessage, chatHistory = [
         recipientId: connection.partnerId,
         connectionId: connection._id,
         type: notifType,
-        title: analysis.partnerTitle || 'Care Suggestion',
-        message: analysis.partnerNotification,
-        suggestedAction: analysis.suggestedAction || '',
+        title: notificationTitle,
+        message: notificationMessage,
+        suggestedAction,
       });
 
       await PartnerConnection.findByIdAndUpdate(connection._id, {
         $set: {
           lastHintSentAt: new Date(),
-          lastHintEmotion: analysis.detectedIntent || analysis.insightType,
+          lastHintEmotion: currentEmotionKey,
         },
       });
     }
@@ -831,9 +943,9 @@ async function processDearDiaryForBaiBond(girlUser, userMessage, chatHistory = [
       item: analysis.item || null,
       confidence: analysis.confidence,
       emotionalContext: analysis.emotionalContext || '',
-      suggestedAction: analysis.suggestedAction || '',
-      partnerTitle: analysis.partnerTitle || 'Care Suggestion',
-      partnerNotification: analysis.partnerNotification,
+      suggestedAction,
+      partnerTitle: notificationTitle,
+partnerNotification: notificationMessage,
       fingerprint,
       status: notification ? 'shared' : 'held_private',
       notificationId: notification?._id || null,

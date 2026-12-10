@@ -39,6 +39,17 @@ const userSchema = new mongoose.Schema(
       max: [120, 'Please enter a valid age'],
       default: null,
     },
+    lifeStage: {
+  type: String,
+  enum: [
+    'teen',
+    'young-adult',
+    'adulthood',
+    'older-adult',
+    'mature',
+  ],
+  default: null,
+},
     connectionCode: {
       type: String,
       unique: true,

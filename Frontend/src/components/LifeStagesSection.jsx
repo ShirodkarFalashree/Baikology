@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Sprout, Sun, Flower2, Baby, Sparkles, ArrowRight } from 'lucide-react';
 
 const LIFE_STAGES = [
@@ -61,6 +61,7 @@ const LIFE_STAGES = [
 ];
 
 export default function LifeStagesSection() {
+  const navigate = useNavigate();
   const [activeId, setActiveId] = useState('young-adult');
   const activeStage = LIFE_STAGES.find((s) => s.id === activeId) || LIFE_STAGES[1];
   const ActiveIcon = activeStage.icon;
@@ -153,13 +154,18 @@ export default function LifeStagesSection() {
             </div>
           </div>
 
-          <Link
-            to="/register"
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#354B3B] hover:bg-[#2a3c2f] text-[#F7F1E6] text-xs sm:text-sm font-bold transition-colors shrink-0"
-          >
-            <span>Explore this stage</span>
-            <ArrowRight className="w-4 h-4 text-[#E6C879]" />
-          </Link>
+          <button
+  type="button"
+  onClick={() =>
+    navigate('/register', {
+      state: { lifeStage: activeStage.id },
+    })
+  }
+  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#354B3B] hover:bg-[#2a3c2f] text-[#F7F1E6] text-xs sm:text-sm font-bold transition-colors shrink-0"
+>
+  <span>Explore this stage</span>
+  <ArrowRight className="w-4 h-4 text-[#E6C879]" />
+</button>
         </div>
       </div>
     </section>

@@ -223,14 +223,12 @@ export default function BaiBondSettingsPanel({ onPendingCountChange }) {
       key: 'shareMood',
       title: 'Share mood insights',
       desc: 'Shares only your general mood label (e.g., Calm, Low) — never your personal notes.',
-    },
+    },    
     {
       key: 'shareAIHints',
-      title: 'Share AI-generated emotional hints',
-      desc: 'Sends short, privacy-safe care suggestions from Dear Diary. Your actual chat messages are NEVER shared.',
-    },
-  ];
-
+      title: 'Share AI-generated care suggestions',
+      desc: 'Allows short, privacy-safe suggestions based on things you express in Dear Diary, such as cravings, preferences, wishes, or emotional support needs. Your actual diary messages and personal notes are NEVER shared. You can turn this off anytime.',
+    },];
   return (
 <div className="space-y-6">      {/* Header Banner */}
       <div className="bg-[var(--bg-card)] rounded-[28px] p-6 sm:p-8 border border-[var(--border-chai)] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">

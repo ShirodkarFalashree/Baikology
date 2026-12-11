@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate, useLocation, useParams, Link } from 'react-router-dom';
 import { getLifeStageId } from '../utils/lifeStageImage';
+import { Menu, X } from "lucide-react";
+
 import {
   Home,
   Calendar,
@@ -119,7 +121,7 @@ export default function DashboardPage({ initialTab = 'home' }) {
 
   const [isLoading, setIsLoading] = useState(true);
   const [user, setUser] = useState(null);
-
+const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const userLifeStage = getLifeStageId(user?.age);
   const [activeTab, setActiveTab] = useState(getTabFromRoute);
 
@@ -536,137 +538,222 @@ export default function DashboardPage({ initialTab = 'home' }) {
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col md:flex-row selection:bg-[#C77F62]/25 transition-colors duration-200">
       {/* ================= SIDEBAR NAVIGATION (Deep Tulsi / Deep Forest) ================= */}
-      <aside
-        className={`w-full md:w-64 flex flex-col shrink-0 p-5 justify-between border-r transition-colors duration-200 ${isDark
-            ? 'bg-[#18231D] border-[#455448] text-[#F7F1E6]'
-            : 'bg-[#354B3B] border-[#2A3C2F] text-[#F7F1E6]'
-          }`}
+      
+{/* Mobile Header */}
+<div className="md:hidden flex items-center justify-between px-4 py-3 bg-[#354B3B] text-[#F7F1E6]">
+  <Link to="/" className="flex items-center gap-2">
+    <img
+      src="/baikology_logo.png"
+      alt="Baikology"
+      className="w-9 h-9 object-contain"
+    />
+    <span className="font-semibold text-xl font-['Fraunces',serif]">
+      Baikology
+    </span>
+  </Link>
+
+  <button
+    onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+    className="p-2 rounded-xl hover:bg-white/10"
+    aria-label="Toggle navigation"
+    aria-expanded={isSidebarOpen}
+  >
+    {isSidebarOpen ? <X size={24} /> : <Menu size={24} />}
+  </button>
+</div>
+
+{/* Mobile Overlay */}
+{isSidebarOpen && (
+  <button
+    onClick={() => setIsSidebarOpen(false)}
+    aria-label="Close navigation"
+    className="fixed inset-0 bg-black/50 z-40 md:hidden"
+  />
+)}
+
+{/* Sidebar */}
+<aside
+  className={`
+    fixed md:sticky top-0 left-0 z-50
+    w-[min(82vw,280px)] md:w-64
+    h-dvh md:h-screen
+    flex flex-col shrink-0 justify-between
+    p-4 sm:p-5
+    border-r transition-transform duration-300 ease-in-out
+    ${isDark
+      ? 'bg-[#18231D] border-[#455448] text-[#F7F1E6]'
+      : 'bg-[#354B3B] border-[#2A3C2F] text-[#F7F1E6]'
+    }
+    ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}
+    md:translate-x-0
+  `}
+>
+  <div className="space-y-6 overflow-y-auto min-h-0">
+
+    {/* Logo */}
+    <Link
+      to="/"
+      onClick={() => setIsSidebarOpen(false)}
+      className="hidden md:flex items-center gap-3 px-1"
+    >
+      <img
+        src="/baikology_logo.png"
+        alt="Baikology logo"
+        className="w-10 h-10 object-contain shrink-0 rounded-lg"
+      />
+      <div>
+        <span className="font-semibold text-xl tracking-tight text-[#F7F1E6] font-['Fraunces',serif] block">
+          Baikology
+        </span>
+        <span className="text-[10px] text-[#C4CBBE] font-medium block -mt-0.5">
+          The Science of being &apos;her&apos;.
+        </span>
+      </div>
+    </Link>
+
+    {/* Navigation */}
+    <nav className="space-y-1.5 pt-2">
+
+      <button
+        onClick={() => {
+          handleTabChange('home');
+          setIsSidebarOpen(false);
+        }}
+        className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
+          activeTab === 'home'
+            ? 'bg-[#F7F1E6]/18 text-[#F7F1E6] shadow-xs'
+            : 'text-[#C4CBBE] hover:bg-[#F7F1E6]/10 hover:text-[#F7F1E6]'
+        }`}
       >
-        <div className="space-y-6">
-          {/* Baikology Botanical Logo */}
-          <Link to="/" className="flex items-center gap-3 px-1">
-            <img
-              src="/baikology_logo.png"
-              alt="Baikology logo"
-              className="w-10 h-10 object-contain shrink-0 rounded-lg "
-            />
-            <div>
-              <span className="font-semibold text-xl tracking-tight text-[#F7F1E6] font-['Fraunces',serif] block">
-                Baikology
-              </span>
-              <span className="text-[10px] text-[#C4CBBE] font-medium block -mt-0.5">
-                The Science of being &apos;her&apos;.
-              </span>
-            </div>
-          </Link>
+        <Home className="w-4 h-4 text-[#E6C879] shrink-0" />
+        <span>Home</span>
+      </button>
 
-          {/* Navigation Items */}
-          <nav className="space-y-1.5 pt-2">
-            <button
-              onClick={() => handleTabChange('home')}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${activeTab === 'home'
-                  ? 'bg-[#F7F1E6]/18 text-[#F7F1E6] shadow-xs'
-                  : 'text-[#C4CBBE] hover:bg-[#F7F1E6]/10 hover:text-[#F7F1E6]'
-                }`}
-            >
-              <Home className="w-4 h-4 text-[#E6C879]" />
-              <span>Home</span>
-            </button>
+      <button
+        onClick={() => {
+          handleTabChange('cycle');
+          setIsSidebarOpen(false);
+        }}
+        className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
+          activeTab === 'cycle'
+            ? 'bg-[#F7F1E6]/18 text-[#F7F1E6] shadow-xs'
+            : 'text-[#C4CBBE] hover:bg-[#F7F1E6]/10 hover:text-[#F7F1E6]'
+        }`}
+      >
+        <Calendar className="w-4 h-4 text-[#E6C879] shrink-0" />
+        <span>My Cycle</span>
+      </button>
 
-            <button
-              onClick={() => handleTabChange('cycle')}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${activeTab === 'cycle'
-                  ? 'bg-[#F7F1E6]/18 text-[#F7F1E6] shadow-xs'
-                  : 'text-[#C4CBBE] hover:bg-[#F7F1E6]/10 hover:text-[#F7F1E6]'
-                }`}
-            >
-              <Calendar className="w-4 h-4 text-[#E6C879]" />
-              <span>My Cycle</span>
-            </button>
+      <button
+        onClick={() => {
+          handleTabChange('mood');
+          setIsSidebarOpen(false);
+        }}
+        className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
+          activeTab === 'mood'
+            ? 'bg-[#F7F1E6]/18 text-[#F7F1E6] shadow-xs'
+            : 'text-[#C4CBBE] hover:bg-[#F7F1E6]/10 hover:text-[#F7F1E6]'
+        }`}
+      >
+        <Smile className="w-4 h-4 text-[#B9A8C9] shrink-0" />
+        <span>Mood Check-in</span>
+      </button>
 
-            <button
-              onClick={() => handleTabChange('mood')}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${activeTab === 'mood'
-                  ? 'bg-[#F7F1E6]/18 text-[#F7F1E6] shadow-xs'
-                  : 'text-[#C4CBBE] hover:bg-[#F7F1E6]/10 hover:text-[#F7F1E6]'
-                }`}
-            >
-              <Smile className="w-4 h-4 text-[#B9A8C9]" />
-              <span>Mood Check-in</span>
-            </button>
+      <button
+        onClick={() => {
+          handleTabChange('learn');
+          setIsSidebarOpen(false);
+        }}
+        className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
+          activeTab === 'learn'
+            ? 'bg-[#F7F1E6]/18 text-[#F7F1E6] shadow-xs'
+            : 'text-[#C4CBBE] hover:bg-[#F7F1E6]/10 hover:text-[#F7F1E6]'
+        }`}
+      >
+        <BookOpen className="w-4 h-4 text-[#829477] shrink-0" />
+        <span>Learn & Articles</span>
+      </button>
 
-            <button
-              onClick={() => handleTabChange('learn')}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${activeTab === 'learn'
-                  ? 'bg-[#F7F1E6]/18 text-[#F7F1E6] shadow-xs'
-                  : 'text-[#C4CBBE] hover:bg-[#F7F1E6]/10 hover:text-[#F7F1E6]'
-                }`}
-            >
-              <BookOpen className="w-4 h-4 text-[#829477]" />
-              <span>Learn & Articles</span>
-            </button>
+      <button
+        onClick={() => {
+          handleTabChange('baibond');
 
-            <button
-              onClick={() => {
-                handleTabChange('baibond');
-                if (baibondUnreadCount > 0) {
-                  const token = localStorage.getItem('baikology_token');
-                  if (token) markAllBaiBondNotificationsRead(token);
-                  setBaibondUnreadCount(0);
-                  setBaibondLiveBanner(null);
-                }
-              }}
-              className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${activeTab === 'baibond'
-                  ? 'bg-[#F7F1E6]/18 text-[#F7F1E6] shadow-xs'
-                  : 'text-[#C4CBBE] hover:bg-[#F7F1E6]/10 hover:text-[#F7F1E6]'
-                }`}
-            >
-              <span className="flex items-center gap-3">
-                <Heart className="w-4 h-4 text-[#D99578]" />
-                <span>BaiBond Partner</span>
-              </span>
-              {baibondUnreadCount > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-[#C77F62] text-white text-[10px] font-extrabold">
-                  {baibondUnreadCount}
-                </span>
-              )}
-            </button>
+          if (baibondUnreadCount > 0) {
+            const token = localStorage.getItem('baikology_token');
+            if (token) markAllBaiBondNotificationsRead(token);
+            setBaibondUnreadCount(0);
+            setBaibondLiveBanner(null);
+          }
 
-            <button
-              onClick={() => handleTabChange('settings')}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${activeTab === 'settings'
-                  ? 'bg-[#F7F1E6]/18 text-[#F7F1E6] shadow-xs'
-                  : 'text-[#C4CBBE] hover:bg-[#F7F1E6]/10 hover:text-[#F7F1E6]'
-                }`}
-            >
-              <Settings className="w-4 h-4 text-[#C4CBBE]" />
-              <span>Profile & Preferences</span>
-            </button>
-          </nav>
-        </div>
+          setIsSidebarOpen(false);
+        }}
+        className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
+          activeTab === 'baibond'
+            ? 'bg-[#F7F1E6]/18 text-[#F7F1E6] shadow-xs'
+            : 'text-[#C4CBBE] hover:bg-[#F7F1E6]/10 hover:text-[#F7F1E6]'
+        }`}
+      >
+        <span className="flex items-center gap-3">
+          <Heart className="w-4 h-4 text-[#D99578] shrink-0" />
+          <span>BaiBond Partner</span>
+        </span>
 
-        {/* Warm Encouragement + User Card at bottom of sidebar */}
-        <div className="pt-6 border-t border-[#F7F1E6]/15 space-y-3">
-          <div className="p-3 rounded-2xl bg-[#F7F1E6]/10 border border-[#F7F1E6]/15 text-xs flex items-center gap-3">
-            <img
-              src={lifeStageImage.src}
-              alt={lifeStageImage.alt}
-              className="w-11 h-11 rounded-xl object-cover bg-[#F7F1E6]/15 shrink-0"
-            />
-            <div className="min-w-0">
-              <p className="font-bold text-[#F7F1E6]">You&apos;re doing great, {userName}! ♡</p>
-              <p className="text-[11px] text-[#C4CBBE] mt-0.5 truncate">{user?.email}</p>
-            </div>
-          </div>
-          <button
-            onClick={handleLogout}
-            className="w-full py-2.5 px-4 rounded-2xl bg-[#F7F1E6]/10 hover:bg-[#C77F62]/30 text-[#F7F1E6] text-xs font-bold flex items-center justify-center gap-2 transition-colors"
-          >
-            <LogOut className="w-4 h-4" />
-            <span>Log out</span>
-          </button>
-        </div>
-      </aside>
+        {baibondUnreadCount > 0 && (
+          <span className="px-2 py-0.5 rounded-full bg-[#C77F62] text-white text-[10px] font-extrabold">
+            {baibondUnreadCount}
+          </span>
+        )}
+      </button>
+
+      <button
+        onClick={() => {
+          handleTabChange('settings');
+          setIsSidebarOpen(false);
+        }}
+        className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
+          activeTab === 'settings'
+            ? 'bg-[#F7F1E6]/18 text-[#F7F1E6] shadow-xs'
+            : 'text-[#C4CBBE] hover:bg-[#F7F1E6]/10 hover:text-[#F7F1E6]'
+        }`}
+      >
+        <Settings className="w-4 h-4 text-[#C4CBBE] shrink-0" />
+        <span>Profile & Preferences</span>
+      </button>
+
+    </nav>
+  </div>
+
+  {/* User Profile + Logout */}
+  <div className="pt-4 mt-4 border-t border-[#F7F1E6]/15 space-y-3 shrink-0">
+
+    <div className="p-3 rounded-2xl bg-[#F7F1E6]/10 border border-[#F7F1E6]/15 flex items-center gap-3">
+      <img
+        src={lifeStageImage.src}
+        alt={lifeStageImage.alt}
+        className="w-10 h-10 rounded-xl object-cover bg-[#F7F1E6]/15 shrink-0"
+      />
+
+      <div className="min-w-0">
+        <p className="font-bold text-xs text-[#F7F1E6] truncate">
+          You're doing great, {userName}! ♡
+        </p>
+        <p className="text-[11px] text-[#C4CBBE] mt-0.5 truncate">
+          {user?.email}
+        </p>
+      </div>
+    </div>
+
+    <button
+      onClick={handleLogout}
+      className="w-full py-3 px-4 rounded-2xl bg-[#F7F1E6]/10 hover:bg-[#C77F62]/30 text-[#F7F1E6] text-xs font-bold flex items-center justify-center gap-2 transition-colors"
+    >
+      <LogOut className="w-4 h-4" />
+      <span>Log out</span>
+    </button>
+
+  </div>
+</aside>
+
 
       {/* ================= MAIN CONTENT VIEWPORT ================= */}
       <main className="flex-1 overflow-y-auto max-h-screen p-4 sm:p-8 space-y-8">

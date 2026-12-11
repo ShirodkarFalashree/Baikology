@@ -27,9 +27,9 @@ export default function MainHealthChatbot({
   cyclePhase = '',
   onOpenArticle,
   onTopicsUpdated,
-    lifeStage = '',
+  lifeStage = '',
   embedded = false,
-})  {
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState('');
@@ -138,8 +138,8 @@ What's on your mind today? Every question is confidential.`,
   // Auto-scroll
   useEffect(() => {
     if (embedded || isOpen) {
-  messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-}
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
   }, [messages, isTyping, isOpen]);
 
   const quickPrompts = [
@@ -170,15 +170,15 @@ What's on your mind today? Every question is confidential.`,
     try {
       if (token) {
         const response = await sendHealthChatMessage(
-  {
-    text,
-    userContext: {
-      cyclePhase,
-      lifeStage,
-    },
-  },
-  token
-);
+          {
+            text,
+            userContext: {
+              cyclePhase,
+              lifeStage,
+            },
+          },
+          token
+        );
 
         if (response.success && response.data?.reply) {
           const aiMsg = {
@@ -398,46 +398,41 @@ How many hours have passed since the intercourse took place? 🌸`;
       {/* ================= FLOATING LAUNCHER BUTTON (Bottom Right Corner) ================= */}
       {!embedded && !isOpen && (
         <button
-          onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 right-6 z-40 group flex items-center gap-3 px-5 py-3.5 rounded-full bg-[#354B3B] hover:bg-[#2a3c2f] text-[#F7F1E6] shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 border border-[#829477]/40 animate-in fade-in"
-          title="Open Baikology Health Assistant"
-        >
-          <div className="relative flex items-center justify-center w-7 h-7 rounded-full bg-[#F7F1E6]/15 backdrop-blur-sm">
-            <Sparkles className="w-4 h-4 text-[#E6C879] animate-pulse" />
-            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#829477] ring-2 ring-[#354B3B]" />
-          </div>
+  onClick={() => setIsOpen(true)}
+  className="fixed bottom-5 right-5 z-40 p-4 rounded-full
+    bg-[#354B3B] hover:bg-[#2A3C2F]
+    text-[#F7F1E6] shadow-lg hover:shadow-xl
+    hover:scale-105 active:scale-95
+    transition-all duration-300
+    border border-[#829477]/20
+    flex items-center justify-center"
+  title="Open Baikology Health Assistant"
+>
+  <span className="font-['Fraunces',serif] text-lg font-semibold tracking-tight">
+    Ask 
+  </span>
 
-          <div className="text-left">
-            <div className="text-xs font-bold tracking-wide flex items-center gap-1.5">
-              <span>Ask Baikology</span>
-              <span className="text-[10px] bg-[#F7F1E6]/15 text-[#E6C879] px-1.5 py-0.2 rounded-full font-bold">
-                Health Guide
-              </span>
-            </div>
-            <div className="text-[10px] text-[#C4CBBE] font-medium">
-              PCOS • Pregnancy • Abortion • Care
-            </div>
-          </div>
-        </button>
+  <span className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-[#E6C879] ring-2 ring-[#354B3B]" />
+</button>
       )}
 
       {/* ================= EXPANDABLE CHATBOT WINDOW (Collapsible Diagonally) ================= */}
       {(embedded || isOpen) && (
         <div
-className={
-  embedded
-    ? "w-full h-[680px] max-h-[80vh] bg-white rounded-[24px] border border-[#E9DFFF] flex flex-col overflow-hidden"
-    : "fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 w-[calc(100vw-32px)] sm:w-[420px] h-[580px] sm:h-[640px] max-h-[88vh] bg-white rounded-[32px] shadow-2xl border border-[#E9DFFF] flex flex-col overflow-hidden transition-all duration-300 origin-bottom-right transform scale-100 animate-in zoom-in-90 fade-in"
-}          style={{ boxShadow: '0 20px 50px rgba(64, 51, 68, 0.22)' }}
+          className={
+            embedded
+              ? "w-full h-[680px] max-h-[80vh] bg-white rounded-[24px] border border-[#E9DFFF] flex flex-col overflow-hidden"
+              : "fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 w-[calc(100vw-32px)] sm:w-[420px] h-[580px] sm:h-[640px] max-h-[88vh] bg-white rounded-[32px] shadow-2xl border border-[#E9DFFF] flex flex-col overflow-hidden transition-all duration-300 origin-bottom-right transform scale-100 animate-in zoom-in-90 fade-in"
+          } style={{ boxShadow: '0 20px 50px rgba(64, 51, 68, 0.22)' }}
         >
           {/* Header */}
           <div className="relative px-5 py-4 bg-[#354B3B] text-[#F7F1E6] flex items-center justify-between shadow-sm">
             <div className="flex items-center gap-3">
-              
+
               <div>
                 <h3 className="font-semibold text-sm sm:text-base tracking-wide flex items-center gap-1.5 font-['Fraunces',serif]">
                   <span>Baikology Care</span>
-              
+
                 </h3>
                 <p className="text-[11px] text-[#C4CBBE] font-medium">
                   Your body your story
@@ -454,13 +449,13 @@ className={
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
               {!embedded && (
-              <button
-                onClick={() => setIsOpen(false)}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 transition-colors"
-                title="Minimize / Collapse"
-              >
-                <Minimize2 className="w-4 h-4" />
-              </button>
+                <button
+                  onClick={() => setIsOpen(false)}
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 transition-colors"
+                  title="Minimize / Collapse"
+                >
+                  <Minimize2 className="w-4 h-4" />
+                </button>
               )}
             </div>
           </div>
@@ -518,7 +513,7 @@ className={
                                   {art.title}
                                 </h5>
                                 <p className="text-[10px] text-[#817583]">
-                                     {art.readTime} • Read verified guide →
+                                  {art.readTime} • Read verified guide →
                                 </p>
                               </div>
                               <ChevronRight className="w-4 h-4 text-[#A595A8] group-hover:text-[#756291] shrink-0 transition-transform group-hover:translate-x-0.5" />

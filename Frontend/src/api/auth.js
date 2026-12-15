@@ -427,3 +427,12 @@ export async function completeGoogleProfile({ name, age }, token) {
     }
   );
 }
+
+/* ========== ADMIN APIs ========== */
+
+export async function getAdminOverview(token) {
+  return await apiRequest('/api/v1/admin/overview', null, {
+    method: 'GET',
+    token,
+  });
+}

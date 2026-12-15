@@ -93,9 +93,12 @@ export default function LoginPage() {
       }
 
       let targetRoute = '/journey';
-      if (user?.role === 'partner') {
-        targetRoute = '/partner-dashboard';
-      } else {
+
+if (user?.role === 'admin') {
+  targetRoute = '/admin';
+} else if (user?.role === 'partner') {
+  targetRoute = '/partner-dashboard';
+} else {
         const lastJourney = localStorage.getItem('baikology_last_journey');
         if (lastJourney === 'pregnancy' && token) {
           const pregRes = await getPregnancyProfile(token);
@@ -122,7 +125,10 @@ export default function LoginPage() {
     }
   };
 
+
 const handleGoogleSuccess = async (credentialResponse) => {
+  console.log('GOOGLE SUCCESS CALLBACK FIRED');
+
   if (!credentialResponse?.credential) {
     setServerNotice({
       type: 'error',
@@ -159,47 +165,38 @@ const handleGoogleSuccess = async (credentialResponse) => {
       return;
     }
 
+    // Save authentication before navigating.
     localStorage.setItem('baikology_token', token);
     localStorage.setItem('baikology_user', JSON.stringify(user));
 
-    // Incomplete Google profile: collect age and preferred name.
-    if (user.role === 'girl' && !user.age) {
+    console.log('TOKEN SAVED:', Boolean(localStorage.getItem('baikology_token')));
+
+    // Admins bypass onboarding.
+    if (user.role === 'admin') {
+      navigate('/admin', { replace: true });
+      return;
+    }
+
+    // Partners go directly to their dashboard.
+    if (user.role === 'partner') {
+      navigate('/partner-dashboard', { replace: true });
+      return;
+    }
+
+    // Complete regular user profile if age is missing.
+    if (!user.age) {
       navigate('/register', {
         state: { completeGoogleProfile: true },
+        replace: true,
       });
       return;
     }
 
-    let targetRoute = '/journey';
+    const lastJourney = localStorage.getItem('baikology_last_journey');
+    navigate(lastJourney || '/journey', { replace: true });
 
-    if (user.role === 'partner') {
-      targetRoute = '/partner-dashboard';
-    } else {
-      const lastJourney = localStorage.getItem('baikology_last_journey');
-
-      if (lastJourney === 'pregnancy') {
-        const pregRes = await getPregnancyProfile(token);
-        const pregProfile = pregRes.data?.data ?? pregRes.data;
-
-        if (pregRes.success && pregProfile?.isCompleted) {
-          targetRoute = '/pregnancy-dashboard';
-        } else if (user.isOnboardingCompleted) {
-          targetRoute = '/dashboard';
-        }
-      } else if (user.isOnboardingCompleted) {
-        targetRoute = '/dashboard';
-      } else {
-        const pregRes = await getPregnancyProfile(token);
-        const pregProfile = pregRes.data?.data ?? pregRes.data;
-
-        if (pregRes.success && pregProfile?.isCompleted) {
-          targetRoute = '/pregnancy-dashboard';
-        }
-      }
-    }
-
-    navigate(targetRoute);
   } catch (error) {
+    console.error('Google login error:', error);
     setServerNotice({
       type: 'error',
       title: 'Google Sign-In Failed',
@@ -209,6 +206,7 @@ const handleGoogleSuccess = async (credentialResponse) => {
     setIsSubmitting(false);
   }
 };
+
 
 const handleGoogleError = () => {
   setServerNotice({

@@ -228,10 +228,11 @@ const [isSidebarOpen, setIsSidebarOpen] = useState(false);
           // Check DB: if user has NOT completed the questionnaire, redirect to questionnaire!
           const hasCompleted = Boolean(userData.isOnboardingCompleted);
 
-          if (!hasCompleted) {
-            navigate('/onboarding');
-            return;
-          }
+// Admins should never be redirected to user onboarding.
+if (userData.role !== 'admin' && !hasCompleted) {
+  navigate('/onboarding');
+  return;
+}
         } else {
           // Token invalid
           localStorage.removeItem('baikology_token');

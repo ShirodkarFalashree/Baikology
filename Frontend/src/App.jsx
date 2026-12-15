@@ -14,6 +14,9 @@ import PregnancyDashboardPage from './pages/PregnancyDashboardPage';
 import PregnancyWellnessPage from './pages/PregnancyWellnessPage';
 import PregnancyGuidePage from './pages/PregnancyGuidePage';
 import PregnancyCareLayout from './components/PregnancyCareLayout';
+import NotFoundPage from './pages/NotFoundPage';
+import AdminProtectedRoute from './components/admin/AdminProtectedRoute';
+import AdminDashboardPage from './pages/AdminDashboardPage';
 export default function App() {
   return (
     <ThemeProvider>
@@ -63,9 +66,17 @@ export default function App() {
         <Route path="/partner-dashboard" element={<PartnerDashboardPage />} />
         <Route path="/profile" element={<DashboardPage initialTab="settings" />} />
         <Route path="/settings" element={<DashboardPage initialTab="settings" />} />
+        <Route
+  path="/admin"
+  element={
+    <AdminProtectedRoute>
+      <AdminDashboardPage />
+    </AdminProtectedRoute>
+  }
+/>
 
         {/* Graceful fallback to home */}
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
     </ThemeProvider>

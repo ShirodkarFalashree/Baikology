@@ -42,7 +42,7 @@ authProvider: {
 },
     role: {
       type: String,
-      enum: ['girl', 'partner'],
+      enum: ['girl', 'partner','admin'],
       default: 'girl',
       index: true,
     },

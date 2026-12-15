@@ -6,6 +6,7 @@ const aiRoutes = require("./routes/aiRoutes");
 const healthAssistantRoutes = require("./routes/healthAssistantRoutes");
 const baibondRoutes = require("./routes/baibondRoutes");
 const pregnancyAssistantRoutes = require("./routes/pregnancyAssistantRoutes");
+const adminRoutes = require("./routes/adminRoutes");
 
 const app = express();
 
@@ -22,6 +23,7 @@ app.use("/api/v1/ai", aiRoutes);
 app.use("/api/v1/health-assistant", healthAssistantRoutes);
 app.use("/api/v1/baibond", baibondRoutes);
 app.use("/api/v1/pregnancy-assistant", pregnancyAssistantRoutes);
+app.use("/api/v1/admin", adminRoutes);
 // Base endpoint
 app.get("/", (req, res) => {
   res.json({

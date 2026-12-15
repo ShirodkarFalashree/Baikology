@@ -1,11 +1,17 @@
-import React, { useState } from 'react';
+
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import AuthLayout from '../components/auth/AuthLayout';
 import FormField from '../components/auth/FormField';
 import PasswordField from '../components/auth/PasswordField';
 import PasswordStrength from '../components/auth/PasswordStrength';
-import { registerUser } from '../api/auth';
+import {
+  registerUser,
+  googleLogin,
+  completeGoogleProfile,
+} from '../api/auth';
+import { GoogleLogin } from '@react-oauth/google';
 import { ArrowRight, Loader2, Sparkles, AlertCircle, Info, Heart } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -21,6 +27,27 @@ export default function RegisterPage() {
   });
   const location = useLocation();
   const selectedLifeStage = location.state?.lifeStage || '';
+  const [googleProfile, setGoogleProfile] = useState(null);
+  useEffect(() => {
+  if (!location.state?.completeGoogleProfile) return;
+
+  const storedUser = localStorage.getItem('baikology_user');
+
+  if (!storedUser) return;
+
+  try {
+    const user = JSON.parse(storedUser);
+
+    setGoogleProfile({
+      name: user.name || '',
+      email: user.email || '',
+    });
+  } catch {
+    localStorage.removeItem('baikology_user');
+  }
+}, [location.state]);
+const [googleAge, setGoogleAge] = useState('');
+const [googleProfileError, setGoogleProfileError] = useState('');
 
 
   const [errors, setErrors] = useState({});
@@ -155,6 +182,132 @@ export default function RegisterPage() {
       }, 700);
     }
   };
+  const handleGoogleSuccess = async (credentialResponse) => {
+  if (!credentialResponse?.credential) {
+    setServerNotice({
+      type: 'error',
+      title: 'Google Sign-Up Failed',
+      message: 'Google did not return a valid credential. Please try again.',
+    });
+    return;
+  }
+
+  setIsSubmitting(true);
+  setServerNotice(null);
+
+  try {
+    const result = await googleLogin(credentialResponse.credential);
+
+    if (!result.success) {
+      setServerNotice({
+        type: 'error',
+        title: 'Unable to continue with Google',
+        message: result.message || 'Please try again.',
+      });
+      return;
+    }
+
+    const user = result.data?.user;
+    const token = result.data?.token;
+
+    if (!user || !token) {
+      setServerNotice({
+        type: 'error',
+        title: 'Authentication Error',
+        message: 'The server returned an incomplete response.',
+      });
+      return;
+    }
+
+    localStorage.setItem('baikology_token', token);
+    localStorage.setItem('baikology_user', JSON.stringify(user));
+
+    // Existing Google account with age already completed
+    if (user.age) {
+      const targetRoute = user.role === 'partner'
+        ? '/partner-dashboard'
+        : user.isOnboardingCompleted
+          ? '/dashboard'
+          : '/journey';
+
+      navigate(targetRoute);
+      return;
+    }
+
+    // New or incomplete Google account
+    setGoogleProfile({
+      name: user.name || '',
+      email: user.email || '',
+    });
+
+  } catch (error) {
+    setServerNotice({
+      type: 'error',
+      title: 'Google Sign-Up Failed',
+      message: 'Something went wrong. Please try again.',
+    });
+  } finally {
+    setIsSubmitting(false);
+  }
+};
+const handleGoogleProfileSubmit = async (e) => {
+  e.preventDefault();
+  setGoogleProfileError('');
+
+  const age = Number(googleAge);
+
+  if (!googleProfile.name.trim()) {
+    setGoogleProfileError('Please enter your name.');
+    return;
+  }
+
+  if (!googleAge || !Number.isInteger(age) || age < 13 || age > 120) {
+    setGoogleProfileError('Please enter a valid age between 13 and 120.');
+    return;
+  }
+
+  setIsSubmitting(true);
+
+  try {
+    const token = localStorage.getItem('baikology_token');
+
+    const result = await completeGoogleProfile(
+      { name: googleProfile.name.trim(), age },
+      token
+    );
+
+    if (!result.success) {
+      setGoogleProfileError(result.message || 'Unable to save your profile.');
+      return;
+    }
+
+    const updatedUser = result.data?.user;
+
+    if (updatedUser) {
+      localStorage.setItem('baikology_user', JSON.stringify(updatedUser));
+    }
+
+    setServerNotice({
+      type: 'success',
+      title: 'Your profile is ready!',
+      message: 'Taking you to your Baikology journey...',
+    });
+
+    setTimeout(() => navigate('/journey'), 700);
+  } catch (error) {
+    setGoogleProfileError('Something went wrong. Please try again.');
+  } finally {
+    setIsSubmitting(false);
+  }
+};
+
+const handleGoogleError = () => {
+  setServerNotice({
+    type: 'error',
+    title: 'Google Sign-Up Failed',
+    message: 'Unable to connect to Google. Please try again.',
+  });
+};
 
   return (
     <AuthLayout
@@ -189,7 +342,99 @@ export default function RegisterPage() {
               : 'A little clarity starts here.'}
           </p>
         </div>
+        {/* Google Profile Completion */}
+{googleProfile && (
+  <div className="space-y-5">
+    <div className="text-center sm:text-left">
+      <h3 className="text-xl font-semibold text-[var(--text-primary)]">
+        One last step 🌸
+      </h3>
+      <p className="text-sm text-[var(--text-secondary)] mt-1">
+        Let's complete your profile before starting your Baikology journey.
+      </p>
+    </div>
 
+    {googleProfileError && (
+      <div className="p-3 rounded-xl bg-[#C77F62]/15 text-sm text-[var(--text-primary)]">
+        {googleProfileError}
+      </div>
+    )}
+
+    <form onSubmit={handleGoogleProfileSubmit} className="space-y-4">
+      <div>
+        <label className="block text-xs font-semibold mb-1.5">
+          First or preferred name
+        </label>
+        <input
+          type="text"
+          value={googleProfile.name}
+          onChange={(e) =>
+            setGoogleProfile((prev) => ({
+              ...prev,
+              name: e.target.value,
+            }))
+          }
+          disabled={isSubmitting}
+          className="w-full rounded-xl border border-[var(--border-chai)] bg-transparent px-4 py-3 text-sm outline-none focus:border-[#829477]"
+          placeholder="What should we call you?"
+          required
+        />
+      </div>
+
+      <div>
+        <label className="block text-xs font-semibold mb-1.5">
+          Verified email address
+        </label>
+        <input
+          type="email"
+          value={googleProfile.email}
+          readOnly
+          className="w-full rounded-xl border border-[var(--border-chai)] bg-[var(--bg-canvas)] px-4 py-3 text-sm opacity-75 cursor-not-allowed"
+        />
+        <p className="text-[11px] text-[var(--text-secondary)] mt-1">
+          Your email is verified through Google and cannot be changed here.
+        </p>
+      </div>
+
+      <div>
+        <label className="block text-xs font-semibold mb-1.5">
+          Your age
+        </label>
+        <input
+          type="number"
+          min="13"
+          max="120"
+          value={googleAge}
+          onChange={(e) => setGoogleAge(e.target.value)}
+          disabled={isSubmitting}
+          className="w-full rounded-xl border border-[var(--border-chai)] bg-transparent px-4 py-3 text-sm outline-none focus:border-[#829477]"
+          placeholder="e.g. 22"
+          required
+        />
+      </div>
+
+      <button
+        type="submit"
+        disabled={isSubmitting}
+        className="w-full py-3.5 px-6 rounded-[16px] text-sm font-semibold text-[#F7F1E6] bg-[#354B3B] hover:bg-[#2a3c2f] disabled:opacity-60 transition-all flex items-center justify-center gap-2"
+      >
+        {isSubmitting ? (
+          <>
+            <Loader2 className="w-4 h-4 animate-spin" />
+            Saving your profile...
+          </>
+        ) : (
+          <>
+            Complete my profile
+            <ArrowRight className="w-4 h-4 text-[#E6C879]" />
+          </>
+        )}
+      </button>
+    </form>
+  </div>
+)}
+{!googleProfile && (
+  <>
         {/* Role Selector: Girl vs Partner */}
         <div className="grid grid-cols-2 gap-2 p-1.5 rounded-[16px] bg-[var(--bg-canvas)] border border-[var(--border-chai)] mb-5">
           <button
@@ -396,6 +641,32 @@ export default function RegisterPage() {
             </button>
           </div>
         </form>
+        {/* Google Sign-Up - Girl Accounts Only */}
+{role === 'girl' && (
+  <div className="mt-5 space-y-3">
+    <div className="flex items-center gap-3">
+      <div className="flex-1 h-px bg-[var(--border-chai)]" />
+
+      <span className="text-xs text-[var(--text-secondary)]">
+        OR CONTINUE WITH
+      </span>
+
+      <div className="flex-1 h-px bg-[var(--border-chai)]" />
+    </div>
+
+    <div className="flex justify-center">
+      <GoogleLogin
+        onSuccess={handleGoogleSuccess}
+        onError={handleGoogleError}
+        theme="outline"
+        size="large"
+        shape="pill"
+        text="signup_with"
+        width="320"
+      />
+    </div>
+  </div>
+)}
 
         {/* Footer Navigation Link */}
         <div className="text-center mt-6 pt-5 border-t border-[var(--border-chai)]/70 text-xs sm:text-sm text-[var(--text-secondary)] font-['Nunito_Sans',sans-serif]">
@@ -407,7 +678,11 @@ export default function RegisterPage() {
             Log in here
           </Link>
         </div>
+         </>
+      )}
       </div>
+     
     </AuthLayout>
   );
 }
+    

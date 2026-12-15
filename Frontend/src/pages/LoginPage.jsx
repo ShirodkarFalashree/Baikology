@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import AuthLayout from '../components/auth/AuthLayout';
 import FormField from '../components/auth/FormField';
 import PasswordField from '../components/auth/PasswordField';
-import { loginUser, getPregnancyProfile } from '../api/auth';
+import { loginUser, googleLogin, getPregnancyProfile } from '../api/auth';
+import { GoogleLogin } from '@react-oauth/google';
 import { ArrowRight, Loader2, Sparkles, AlertCircle, Info } from 'lucide-react';
 
 export default function LoginPage() {
@@ -120,6 +121,103 @@ export default function LoginPage() {
       }, 700);
     }
   };
+
+const handleGoogleSuccess = async (credentialResponse) => {
+  if (!credentialResponse?.credential) {
+    setServerNotice({
+      type: 'error',
+      title: 'Google Sign-In Failed',
+      message: 'Google did not return a valid credential. Please try again.',
+    });
+    return;
+  }
+
+  setIsSubmitting(true);
+  setServerNotice(null);
+
+  try {
+    const result = await googleLogin(credentialResponse.credential);
+
+    if (!result.success) {
+      setServerNotice({
+        type: 'error',
+        title: 'Google Sign-In Failed',
+        message: result.message || 'Unable to sign in with Google.',
+      });
+      return;
+    }
+
+    const user = result.data?.user;
+    const token = result.data?.token;
+
+    if (!user || !token) {
+      setServerNotice({
+        type: 'error',
+        title: 'Authentication Error',
+        message: 'The server returned an incomplete login response.',
+      });
+      return;
+    }
+
+    localStorage.setItem('baikology_token', token);
+    localStorage.setItem('baikology_user', JSON.stringify(user));
+
+    // Incomplete Google profile: collect age and preferred name.
+    if (user.role === 'girl' && !user.age) {
+      navigate('/register', {
+        state: { completeGoogleProfile: true },
+      });
+      return;
+    }
+
+    let targetRoute = '/journey';
+
+    if (user.role === 'partner') {
+      targetRoute = '/partner-dashboard';
+    } else {
+      const lastJourney = localStorage.getItem('baikology_last_journey');
+
+      if (lastJourney === 'pregnancy') {
+        const pregRes = await getPregnancyProfile(token);
+        const pregProfile = pregRes.data?.data ?? pregRes.data;
+
+        if (pregRes.success && pregProfile?.isCompleted) {
+          targetRoute = '/pregnancy-dashboard';
+        } else if (user.isOnboardingCompleted) {
+          targetRoute = '/dashboard';
+        }
+      } else if (user.isOnboardingCompleted) {
+        targetRoute = '/dashboard';
+      } else {
+        const pregRes = await getPregnancyProfile(token);
+        const pregProfile = pregRes.data?.data ?? pregRes.data;
+
+        if (pregRes.success && pregProfile?.isCompleted) {
+          targetRoute = '/pregnancy-dashboard';
+        }
+      }
+    }
+
+    navigate(targetRoute);
+  } catch (error) {
+    setServerNotice({
+      type: 'error',
+      title: 'Google Sign-In Failed',
+      message: 'Something went wrong. Please try again.',
+    });
+  } finally {
+    setIsSubmitting(false);
+  }
+};
+
+const handleGoogleError = () => {
+  setServerNotice({
+    type: 'error',
+    title: 'Google Sign-In Failed',
+    message: 'Unable to connect to Google. Please try again.',
+  });
+};
+
 
   return (
     <AuthLayout
@@ -252,6 +350,30 @@ export default function LoginPage() {
             </button>
           </div>
         </form>
+
+{/* Google Sign-In */}
+<div className="mt-5 space-y-3">
+  <div className="flex items-center gap-3">
+    <div className="flex-1 h-px bg-[var(--border-chai)]" />
+    <span className="text-xs text-[var(--text-secondary)]">
+      OR CONTINUE WITH
+    </span>
+    <div className="flex-1 h-px bg-[var(--border-chai)]" />
+  </div>
+
+  <div className="flex justify-center">
+    <GoogleLogin
+      onSuccess={handleGoogleSuccess}
+      onError={handleGoogleError}
+      theme="outline"
+      size="large"
+      shape="pill"
+      text="continue_with"
+      width="320"
+    />
+  </div>
+</div>
+
 
         {/* Footer Navigation Link */}
         <div className="text-center mt-6 pt-5 border-t border-[var(--border-chai)]/70 text-xs sm:text-sm text-[var(--text-secondary)] font-['Nunito_Sans',sans-serif]">

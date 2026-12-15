@@ -8,6 +8,9 @@ const { sendPasswordResetEmail } = require('../services/emailService');
 const { generateGroqReply } = require('../services/groqService');
 const { processDearDiaryForBaiBond } = require('../services/baibondService');
 const { getLifeStageFromAge } = require('../utils/lifeStage');
+const { OAuth2Client } = require('google-auth-library');
+
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 // Helper to sign JWT tokens
 function signToken(userId, email, rememberMe = false) {
@@ -258,7 +261,191 @@ exports.login = async (req, res) => {
     });
   }
 };
+/**
+ * Login or register using Google
+ * POST /api/v1/auth/google
+ */
+exports.googleLogin = async (req, res) => {
+  try {
+    const { credential } = req.body;
 
+    if (!process.env.GOOGLE_CLIENT_ID) {
+      return res.status(500).json({
+        success: false,
+        detail: 'Google authentication is not configured.',
+      });
+    }
+
+    if (!credential) {
+      return res.status(400).json({
+        success: false,
+        detail: 'Google credential is required.',
+      });
+    }
+
+    // Verify the Google ID token
+    const ticket = await googleClient.verifyIdToken({
+      idToken: credential,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+
+    const payload = ticket.getPayload();
+
+    if (!payload || !payload.email || payload.email_verified !== true) {
+      return res.status(401).json({
+        success: false,
+        detail: 'Google account email could not be verified.',
+      });
+    }
+
+    const googleId = payload.sub;
+    const email = payload.email.toLowerCase().trim();
+    const name = payload.name || email.split('@')[0];
+
+    // Find account by Google ID first, then verified email
+    let user = await User.findOne({ googleId }).select('+password');
+
+    if (!user) {
+      user = await User.findOne({ email }).select('+password');
+
+      if (user) {
+        // Do not link an account already linked to another Google identity
+        if (user.googleId && user.googleId !== googleId) {
+          return res.status(409).json({
+            success: false,
+            detail: 'This account is already linked to another Google account.',
+          });
+        }
+
+        // Link Google to the existing account
+        user.googleId = googleId;
+        user.authProvider = user.password ? 'both' : 'google';
+
+        await user.save();
+      } else {
+        // Create a new girl account
+        user = await User.create({
+          name: name.trim(),
+          email,
+          googleId,
+          authProvider: 'google',
+          role: 'girl',
+          age: null,
+          lifeStage: null,
+          isOnboardingCompleted: false,
+        });
+      }
+    } else if (user.email !== email) {
+      return res.status(409).json({
+        success: false,
+        detail: 'The Google email does not match the linked account.',
+      });
+    }
+
+    const token = signToken(user._id, user.email);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Google authentication successful! Welcome to Baikology 🌸',
+      token,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role || 'girl',
+        age: user.age || null,
+        lifeStage: (user.role || 'girl') === 'girl'
+          ? getLifeStageFromAge(user.age)
+          : null,
+        connectionCode: (user.role || 'girl') === 'girl'
+          ? user.connectionCode
+          : undefined,
+        partnerConnectionId: user.partnerConnectionId || null,
+        isOnboardingCompleted: user.isOnboardingCompleted || false,
+        questionnaire: user.questionnaire || null,
+        moodLogs: user.moodLogs || [],
+        diaryMessages: user.diaryMessages || [],
+      },
+    });
+  } catch (error) {
+    console.error('Google authentication error:', error);
+
+    return res.status(401).json({
+      success: false,
+      detail: 'Google authentication failed. Please try again.',
+    });
+  }
+};
+/**
+ * Complete Google registration profile
+ * PATCH /api/v1/auth/google/complete-profile
+ */
+exports.completeGoogleProfile = async (req, res) => {
+  try {
+    const { name, age } = req.body;
+
+    if (!name || !name.trim()) {
+      return res.status(400).json({
+        success: false,
+        detail: 'Please provide your name.',
+      });
+    }
+
+    const parsedAge = Number(age);
+
+    if (age === undefined || age === null || age === '' ||
+        !Number.isInteger(parsedAge) || parsedAge < 13 || parsedAge > 120) {
+      return res.status(400).json({
+        success: false,
+        detail: 'Please enter a valid age between 13 and 120.',
+      });
+    }
+
+    const user = await User.findById(req.user.id);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        detail: 'User not found.',
+      });
+    }
+
+    if (!user.googleId) {
+      return res.status(403).json({
+        success: false,
+        detail: 'This profile completion step is only available for Google accounts.',
+      });
+    }
+
+    user.name = name.trim();
+    user.age = parsedAge;
+    user.lifeStage = getLifeStageFromAge(parsedAge);
+
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Your profile has been completed successfully!',
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        age: user.age,
+        lifeStage: user.lifeStage,
+        connectionCode: user.connectionCode,
+        isOnboardingCompleted: user.isOnboardingCompleted,
+      },
+    });
+  } catch (error) {
+    console.error('Google profile completion error:', error);
+
+    return res.status(500).json({
+      success: false,
+      detail: error.message || 'Unable to complete your profile.',
+    });
+  }
+};
 /**
  * Request password recovery email
  * POST /api/v1/auth/forgot-password

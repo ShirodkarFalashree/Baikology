@@ -406,4 +406,24 @@ export async function revokeBaiBondInsight(insightId, token) {
     token,
   });
 }
-
+/**
+ * Sign in or register using Google
+ */
+export async function googleLogin(credential) {
+  return await apiRequest('/api/v1/auth/google', {
+    credential,
+  });
+}
+/**
+ * Complete Google registration profile
+ */
+export async function completeGoogleProfile({ name, age }, token) {
+  return await apiRequest(
+    '/api/v1/auth/google/complete-profile',
+    { name, age },
+    {
+      method: 'PATCH',
+      token,
+    }
+  );
+}

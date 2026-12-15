@@ -21,12 +21,25 @@ const userSchema = new mongoose.Schema(
         'Please provide a valid email address',
       ],
     },
+    googleId: {
+  type: String,
+  unique: true,
+  sparse: true,
+  default: undefined,
+},
+authProvider: {
+  type: String,
+  enum: ['local', 'google', 'both'],
+  default: 'local',
+},
     password: {
-      type: String,
-      required: [true, 'Please provide a password'],
-      minlength: [8, 'Password must be at least 8 characters'],
-      select: false, // Don't return password by default in queries
-    },
+  type: String,
+  required: function () {
+    return !this.googleId;
+  },
+  minlength: [8, 'Password must be at least 8 characters'],
+  select: false,
+},
     role: {
       type: String,
       enum: ['girl', 'partner'],
@@ -159,11 +172,13 @@ userSchema.statics.generateUniqueConnectionCode = function () {
 
 // Hash password and ensure girl accounts have a connection code
 userSchema.pre('save', async function () {
+  // Generate BaiBond connection code for girl accounts
   if ((this.role === 'girl' || !this.role) && !this.connectionCode) {
     this.connectionCode = this.constructor.generateUniqueConnectionCode();
   }
 
-  if (!this.isModified('password')) return;
+  // Skip password hashing if no password exists
+  if (!this.isModified('password') || !this.password) return;
 
   const salt = await bcrypt.genSalt(12);
   this.password = await bcrypt.hash(this.password, salt);

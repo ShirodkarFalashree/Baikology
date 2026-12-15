@@ -10,8 +10,17 @@ registerSW({ immediate: true })
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
+    <GoogleOAuthProvider clientId={googleClientId}>
       <App />
     </GoogleOAuthProvider>
   </StrictMode>,
 )
+
+const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+
+console.log("Google Client ID:", googleClientId);
+console.log("Google Client ID exists:", Boolean(googleClientId));
+
+if (!googleClientId) {
+  console.error("Google OAuth Client ID is missing!");
+}
